@@ -101,10 +101,10 @@ const productos = {
         emoji: "⚡",
         imagenGenerica: "IMG/te-pineapplemango.webp",
         sabores: {
-            "Dragon Strawnana":      { stock: 4, descripcion: "Frutilla, banana y pitaya en un mix frutal y dulce." },
-            "Pineapple Mango":       { stock: 2, imagen: "IMG/te-pineapplemango.webp", descripcion: "Ananá tropical y mango maduro." },
-            "Strawmelon Peach":      { stock: 4, descripcion: "Frutilla, sandía y durazno, jugoso y refrescante." },
-            "Bubbaloo Tutti Frutti": { stock: 3, descripcion: "Chicle tutti frutti, como el Bubbaloo de siempre." }
+            "Dragon Strawnana":      { stock: 0, descripcion: "Frutilla, banana y pitaya en un mix frutal y dulce." },
+            "Pineapple Mango":       { stock: 0, imagen: "IMG/te-pineapplemango.webp", descripcion: "Ananá tropical y mango maduro." },
+            "Strawmelon Peach":      { stock: 0, descripcion: "Frutilla, sandía y durazno, jugoso y refrescante." },
+            "Bubbaloo Tutti Frutti": { stock: 0, descripcion: "Chicle tutti frutti, como el Bubbaloo de siempre." }
         }
     },
     vmix: {
@@ -116,11 +116,11 @@ const productos = {
         emoji: "🔀",
         imagenGenerica: "IMG/vmix/watermelon-grape-ice.webp",
         sabores: {
-            "Cherry / Grape Ice":                 { stock: 1, es: "Cereza / uva helada", descripcion: "Cereza de un lado y uva helada del otro." },
+            "Cherry / Grape Ice":                 { stock: 0, es: "Cereza / uva helada", descripcion: "Cereza de un lado y uva helada del otro." },
             "Blueberry / Strawberry":             { stock: 0, es: "Arándano / frutilla", descripcion: "Arándano de un lado y frutilla del otro." },
             "Kiwi Passion Guava Ice / Strawberry Ice":{ stock: 0, es: "Tropical / frutilla helada", descripcion: "Kiwi, maracuyá y guayaba de un lado; frutilla helada del otro." },
-            "Watermelon Ice / Grape Ice":         { stock: 1, imagen: "IMG/vmix/watermelon-grape-ice.webp", es: "Sandía / uva helada", descripcion: "Sandía de un lado y uva helada del otro." },
-            "Strawberry Kiwi Ice / Grape Kiwi Ice": { stock: 1, imagen: "IMG/vmix/strawberry-kiwi-grape-kiwi.webp", es: "Frutilla-kiwi / uva-kiwi", descripcion: "Frutilla con kiwi de un lado; uva con kiwi del otro." }
+            "Watermelon Ice / Grape Ice":         { stock: 0, imagen: "IMG/vmix/watermelon-grape-ice.webp", es: "Sandía / uva helada", descripcion: "Sandía de un lado y uva helada del otro." },
+            "Strawberry Kiwi Ice / Grape Kiwi Ice": { stock: 0, imagen: "IMG/vmix/strawberry-kiwi-grape-kiwi.webp", es: "Frutilla-kiwi / uva-kiwi", descripcion: "Frutilla con kiwi de un lado; uva con kiwi del otro." }
         }
     },
     bcpro: {
@@ -132,12 +132,12 @@ const productos = {
         emoji: "💨",
         imagenGenerica: "IMG/bcpro/ebcreate-bc-pro.webp",
         sabores: {
-            "Strawberry Kiwi":   { stock: 4, es: "Frutilla y kiwi", descripcion: "Frutilla dulce con el toque ácido del kiwi." },
-            "Blue Razz Ice":     { stock: 3, es: "Frambuesa azul helada", descripcion: "Frambuesa azul ácida con final helado." },
-            "Watermelon Peach":  { stock: 2, es: "Sandía y durazno", descripcion: "Sandía fresca con durazno maduro." },
-            "Triple Berry":      { stock: 3, es: "Frutos rojos", descripcion: "Mix de frutos rojos dulce e intenso." },
-            "Strawberry Blend":  { stock: 1, es: "Mix de frutilla", descripcion: "Distintas frutillas en un mix bien dulce." },
-            "Grape Twist":       { stock: 2, es: "Uva", descripcion: "Uva dulce con un giro ácido." }
+            "Strawberry Kiwi":   { stock: 0, es: "Frutilla y kiwi", descripcion: "Frutilla dulce con el toque ácido del kiwi." },
+            "Blue Razz Ice":     { stock: 0, es: "Frambuesa azul helada", descripcion: "Frambuesa azul ácida con final helado." },
+            "Watermelon Peach":  { stock: 0, es: "Sandía y durazno", descripcion: "Sandía fresca con durazno maduro." },
+            "Triple Berry":      { stock: 0, es: "Frutos rojos", descripcion: "Mix de frutos rojos dulce e intenso." },
+            "Strawberry Blend":  { stock: 0, es: "Mix de frutilla", descripcion: "Distintas frutillas en un mix bien dulce." },
+            "Grape Twist":       { stock: 0, es: "Uva", descripcion: "Uva dulce con un giro ácido." }
         }
     }
 };
@@ -323,7 +323,10 @@ arrancarConStock(() => {
         });
     } else {
         const heroStatus = document.getElementById("hero-stock-status");
-        if (heroStatus) heroStatus.innerHTML = `<span class="pulse-dot"></span> Llegó stock · Entregas en el día`;
+        const hayStock = Object.values(productos).some(p => Object.values(p.sabores).some(x => x.stock > 0));
+        if (heroStatus) heroStatus.innerHTML = hayStock
+            ? `<span class="pulse-dot"></span> Llegó stock · Entregas en el día`
+            : `<span class="pulse-dot" style="background:#FF9500; box-shadow:0 0 8px #FF9500;"></span> Se agotó el stock · Avisame cuando llegue`;
     }
 
     // 2b. CATÁLOGO AUTOMÁTICO (páginas de localidades): se arma solo con los
