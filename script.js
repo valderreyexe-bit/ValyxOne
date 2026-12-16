@@ -141,7 +141,7 @@ const productos = {
         precio: 34900,
         promoPar: 68200,
         emoji: "🔀",
-        imagenGenerica: "IMG/vmix/watermelon-grape-ice.webp",
+        imagenGenerica: "IMG/vmix/vmix-sabores.webp", // foto con las frutas de todos sus sabores
         // es: nombre en español (va grande) · fam: familias de sabor (filtro e íconos) · frio: si es helado
         sabores: {
             "Strawberry Kiwi Ice / Grape Kiwi Ice":    { stock: 0, imagen: "IMG/vmix/strawberry-kiwi-grape-kiwi.webp", es: "Frutilla-kiwi / Uva-kiwi", fam: ["frutilla", "uva"], frio: true, descripcion: "Dos en uno: frutilla con kiwi o uva con kiwi, los dos helados." },
@@ -159,7 +159,7 @@ const productos = {
         precio: 27900,
         promoPar: 54200,
         emoji: "💨",
-        imagenGenerica: "IMG/bcpro/ebcreate-bc-pro.webp",
+        imagenGenerica: "IMG/bcpro/bc-pro-sabores.webp", // foto con las frutas de todos sus sabores
         sabores: {
             "Strawberry Kiwi":            { stock: 0, es: "Frutilla y kiwi", fam: ["frutilla"], descripcion: "Dulce y frutal, con el toque ácido del kiwi." },
             "Blue Razz Ice":              { stock: 0, es: "Frambuesa azul helada", fam: ["berries"], frio: true, descripcion: "Tipo caramelo de frambuesa, ácido y bien helado." },
