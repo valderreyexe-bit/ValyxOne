@@ -15,11 +15,46 @@ if ('serviceWorker' in navigator) {
    MODO_REPOSICION = false -> venta normal (cambialo cuando llegue el stock).
    ===================================================================== */
 const MODO_REPOSICION = false;
-const FECHA_REPOSICION = "miércoles 18 / jueves 19 de noviembre";
-const FECHA_CORTA = "18/19 nov"; // versión corta para el aviso de arriba
+const FECHA_REPOSICION = "jueves 17 / viernes 18 de diciembre";
+const FECHA_CORTA = "17/18 dic"; // versión corta para el aviso de arriba
 const WHATSAPP_NUMERO = "5492216205269";
 // PROMO: cada 2 vapers del pedido (de cualquier modelo, se pueden mezclar) se descuenta esto
 const DESCUENTO_POR_PAR = 1600;
+
+/* =====================================================================
+   PREVENTA  ←  EL INTERRUPTOR
+   ---------------------------------------------------------------------
+   MODO_PREVENTA = true  -> se reserva con seña, al precio de preventa,
+                            con cupos por sabor (lo que trae el pedido).
+   MODO_PREVENTA = false -> venta normal con el stock del panel.
+   Cuando llega la mercadería: cargá el stock en el panel, poné false
+   acá y subí el ?v= de script.js. Nada más.
+
+   Los cupos bajan solos cuando cargás una preventa en el panel
+   (Pedidos → Preventa). Elegí el modelo y el sabor igual que acá.
+   ===================================================================== */
+const MODO_PREVENTA = true;
+const PREVENTA = {
+    llega: "jueves 17 o viernes 18",
+    llegaCorto: "jue 17 / vie 18",
+    sena: 40,                 // % del total que se seña ahora por transferencia
+    descuentoPar: 1990,       // cada 2 vapers, mezclando modelos (2 BC Pro = $53.990)
+    desde: Date.parse("2026-12-11T00:00:00-03:00"), // cuenta las señas cargadas desde el pedido 192180
+    precioLista: { bcpro: 29990, vmix: 36990 },
+    precio:      { bcpro: 27990, vmix: 34990 },
+    // Lo que trae el pedido 192180 (58 u.): no se puede reservar ni uno más
+    cupos: {
+        bcpro: {
+            "Strawberry Kiwi": 10, "Blue Razz Ice": 10, "Strawberry Blend": 9,
+            "Strawberry Raspberry Frost": 9, "Grape Twist": 8, "Tropical Baja": 6
+        },
+        vmix: {
+            "Strawberry Kiwi Ice / Grape Kiwi Ice": 3,
+            "Kiwi Passion Guava Ice / Strawberry Ice": 2,
+            "Pineapple / Passion Fruit Sour Kiwi": 1
+        }
+    }
+};
 
 /* =====================================================================
    CATÁLOGO Y STOCK
@@ -36,6 +71,7 @@ const DESCUENTO_POR_PAR = 1600;
    ===================================================================== */
 const productos = {
     ignite: {
+        retirado: true, // ya no se trae: no aparece en el catálogo (la página sigue andando)
         nombre: "Ignite V400 Dual",
         pagina: "ignite-dual-40k.html",
         tarjeta: { clase: "card-ignite", color: "#FF6B00", marca: "Ignite", modelo: "V400 Dual 40K", spec: "V400 · 40K", icono: "fa-fire", desc: "40.000 puffs y sabores frutales bien intensos." },
@@ -56,6 +92,7 @@ const productos = {
         }
     },
     iceking: {
+        retirado: true,
         nombre: "Elfbar Ice King 40K",
         pagina: "elfbar-iceking-40k.html",
         tarjeta: { clase: "card-iceking", color: "#0A9BD6", marca: "Elfbar", modelo: "Ice King 40K", spec: "Ice Boost · 40K", icono: "fa-snowflake", desc: "El golpe de frío más intenso, con pantalla digital." },
@@ -76,6 +113,7 @@ const productos = {
         }
     },
     lostmary: {
+        retirado: true,
         nombre: "Lost Mary Dura 35K",
         pagina: "lost-mary-dura-35k.html",
         tarjeta: { clase: "card-lostmary", color: "#AF52DE", marca: "Lost Mary", modelo: "Dura 35K", spec: "Dura · 35K", icono: "fa-gem", desc: "35.000 puffs y sabores frutales. Pocas unidades." },
@@ -91,22 +129,6 @@ const productos = {
             "Strawberry Watermelon": { imagen: "IMG/lostmary/strawberry-watermelon.webp", stock: 0, descripcion: "Frutilla y sandía, dulce y refrescante." }
         }
     },
-    te30k: {
-        nombre: "Elfbar TE 30K",
-        pagina: "elfbar-te-30k.html",
-        urgencia: true, // en vez de "Quedan N" muestra "Últimas unidades" en todos sus sabores
-        tarjeta: { clase: "card-te30k", color: "#5856D6", marca: "Elfbar", modelo: "TE 30K", spec: "Pro Display · 30K", icono: "fa-bolt", desc: "Cuerpo translúcido, calada sedosa y pantalla de batería." },
-        precio: 30000,
-        promoPar: 58400,
-        emoji: "⚡",
-        imagenGenerica: "IMG/te-pineapplemango.webp",
-        sabores: {
-            "Dragon Strawnana":      { stock: 0, descripcion: "Frutilla, banana y pitaya en un mix frutal y dulce." },
-            "Pineapple Mango":       { stock: 0, imagen: "IMG/te-pineapplemango.webp", descripcion: "Ananá tropical y mango maduro." },
-            "Strawmelon Peach":      { stock: 0, descripcion: "Frutilla, sandía y durazno, jugoso y refrescante." },
-            "Bubbaloo Tutti Frutti": { stock: 0, descripcion: "Chicle tutti frutti, como el Bubbaloo de siempre." }
-        }
-    },
     vmix: {
         nombre: "Ignite V-Mix 40K",
         pagina: "ignite-vmix-40k.html",
@@ -120,7 +142,8 @@ const productos = {
             "Blueberry / Strawberry":             { stock: 0, es: "Arándano / frutilla", descripcion: "Arándano de un lado y frutilla del otro." },
             "Kiwi Passion Guava Ice / Strawberry Ice":{ stock: 0, es: "Tropical / frutilla helada", descripcion: "Kiwi, maracuyá y guayaba de un lado; frutilla helada del otro." },
             "Watermelon Ice / Grape Ice":         { stock: 0, imagen: "IMG/vmix/watermelon-grape-ice.webp", es: "Sandía / uva helada", descripcion: "Sandía de un lado y uva helada del otro." },
-            "Strawberry Kiwi Ice / Grape Kiwi Ice": { stock: 0, imagen: "IMG/vmix/strawberry-kiwi-grape-kiwi.webp", es: "Frutilla-kiwi / uva-kiwi", descripcion: "Frutilla con kiwi de un lado; uva con kiwi del otro." }
+            "Strawberry Kiwi Ice / Grape Kiwi Ice": { stock: 0, imagen: "IMG/vmix/strawberry-kiwi-grape-kiwi.webp", es: "Frutilla-kiwi / uva-kiwi", descripcion: "Frutilla con kiwi de un lado; uva con kiwi del otro." },
+            "Pineapple / Passion Fruit Sour Kiwi": { stock: 0, es: "Ananá / maracuyá y kiwi ácido", descripcion: "Ananá dulce de un lado; maracuyá con kiwi ácido del otro." }
         }
     },
     bcpro: {
@@ -137,7 +160,9 @@ const productos = {
             "Watermelon Peach":  { stock: 0, es: "Sandía y durazno", descripcion: "Sandía fresca con durazno maduro." },
             "Triple Berry":      { stock: 0, es: "Frutos rojos", descripcion: "Mix de frutos rojos dulce e intenso." },
             "Strawberry Blend":  { stock: 0, es: "Mix de frutilla", descripcion: "Distintas frutillas en un mix bien dulce." },
-            "Grape Twist":       { stock: 0, es: "Uva", descripcion: "Uva dulce con un giro ácido." }
+            "Grape Twist":       { stock: 0, es: "Uva", descripcion: "Uva dulce con un giro ácido." },
+            "Strawberry Raspberry Frost": { stock: 0, es: "Frutilla y frambuesa helada", descripcion: "Frutilla y frambuesa dulces con un final helado." },
+            "Tropical Baja":     { stock: 0, es: "Mix tropical", descripcion: "Frutas tropicales jugosas, dulce y fresco." }
         }
     }
 };
@@ -189,12 +214,12 @@ Object.values(productos).forEach(p => { p.promoPar = p.precio * 2 - DESCUENTO_PO
    o no responde, se usa lo último que se vio o, si no, los números de
    arriba. Un sabor nuevo cargado en el panel aparece solo en la web.
    ===================================================================== */
-const PANEL_STOCK_URL = "https://bjoftyzgyrleaqmwabas.supabase.co/rest/v1/rpc/stock_web";
+const PANEL_RPC = "https://bjoftyzgyrleaqmwabas.supabase.co/rest/v1/rpc/";
+const PANEL_STOCK_URL = PANEL_RPC + "stock_web";
 const PANEL_KEY = "sb_publishable_0T_u4xSdn5KzwahxFG2Lrg_FkdlJeUL";
 const PANEL_CACHE = "sv_stock_panel";
 function lineaDelPanel(modelo) {
     const m = String(modelo || "").toLowerCase();
-    if (/te ?30k/.test(m)) return "te30k";
     if (/v-?mix/.test(m)) return "vmix";
     if (/bc ?pro/.test(m)) return "bcpro";
     if (/ice ?king/.test(m)) return "iceking";
@@ -221,14 +246,48 @@ function aplicarStockPanel(filas) {
     });
     return true;
 }
+// PREVENTA: cada sabor muestra los cupos libres = lo que trae el pedido − lo ya señado en el panel
+const PREVENTA_CACHE = "sv_preventa_panel";
+let filasPreventa = null;
+function aplicarPreventa(filas) {
+    const senados = {};
+    (Array.isArray(filas) ? filas : []).forEach(f => {
+        const l = lineaDelPanel(f.modelo);
+        if (!l) return;
+        const k = l + "|" + String(f.sabor || "").trim().toLowerCase();
+        senados[k] = (senados[k] || 0) + Math.max(0, f.senados | 0);
+    });
+    Object.entries(productos).forEach(([l, p]) => {
+        const cupos = PREVENTA.cupos[l];
+        if (!cupos) { p.oculto = true; Object.values(p.sabores).forEach(x => { x.stock = 0; }); return; }
+        const sabores = {};
+        Object.entries(cupos).forEach(([sabor, cupo]) => {
+            const base = p.sabores[sabor] || { descripcion: "" };
+            const libres = Math.max(0, cupo - (senados[l + "|" + sabor.toLowerCase()] || 0));
+            sabores[sabor] = Object.assign({}, base, { stock: libres, cupo });
+        });
+        p.sabores = sabores;
+        p.precioLista = PREVENTA.precioLista[l] || p.precio;
+        p.precio = PREVENTA.precio[l] || p.precio;
+        p.promoPar = p.precio * 2 - PREVENTA.descuentoPar;
+    });
+}
 // 1) Lo último que se vio (al instante)
 try {
-    const c = JSON.parse(localStorage.getItem(PANEL_CACHE) || "null");
-    if (c && Date.now() - c.t < 7 * 864e5) aplicarStockPanel(c.filas);
+    const c = JSON.parse(localStorage.getItem(MODO_PREVENTA ? PREVENTA_CACHE : PANEL_CACHE) || "null");
+    if (c && Date.now() - c.t < 7 * 864e5) { if (MODO_PREVENTA) filasPreventa = c.filas; else aplicarStockPanel(c.filas); }
 } catch (e) {}
 // 2) Lo actual del panel
 let paginaArrancada = false;
-const stockDelPanel = fetch(PANEL_STOCK_URL, {
+const stockDelPanel = MODO_PREVENTA ? fetch(PANEL_RPC + "preventa_web", {
+    method: "POST",
+    headers: { apikey: PANEL_KEY, Authorization: "Bearer " + PANEL_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({ p_desde: PREVENTA.desde }), cache: "no-store"
+}).then(r => (r.ok ? r.json() : null)).then(filas => {
+    if (!Array.isArray(filas)) return;
+    try { localStorage.setItem(PREVENTA_CACHE, JSON.stringify({ t: Date.now(), filas })); } catch (e) {}
+    if (!paginaArrancada) filasPreventa = filas;
+}).catch(() => {}) : fetch(PANEL_STOCK_URL, {
     method: "POST",
     headers: { apikey: PANEL_KEY, Authorization: "Bearer " + PANEL_KEY, "Content-Type": "application/json" },
     body: "{}", cache: "no-store"
@@ -243,10 +302,17 @@ function arrancarConStock(fn) {
     let listo = false;
     const go = () => {
         if (listo) return; listo = true; paginaArrancada = true;
+        if (MODO_PREVENTA) aplicarPreventa(filasPreventa);
+        Object.values(productos).forEach(p => { if (p.retirado) p.oculto = true; });
         // Precio fijo escrito en la página de cada producto: se pone el del panel
         document.querySelectorAll("[data-product] .pdp-precio").forEach(el => {
             const p = productos[el.closest("[data-product]").dataset.product];
-            if (p && p.precio) el.textContent = formatoPesos(p.precio);
+            if (p && p.precio) el.innerHTML = precioHTML(p);
+            // Preventa: cuánto se seña ahora y cuánto al recibir, debajo del precio
+            if (p && MODO_PREVENTA && PREVENTA.cupos[el.closest("[data-product]").dataset.product]) {
+                const fila = el.closest(".pdp-precio-fila") || el;
+                fila.insertAdjacentHTML("afterend", `<p class="pdp-sena"><span>Señás <strong>${formatoPesos(senaDe(p.precio))}</strong> ahora</span><span>Pagás <strong>${formatoPesos(p.precio - senaDe(p.precio))}</strong> al recibir</span></p>`);
+            }
         });
         fn();
     };
@@ -255,6 +321,15 @@ function arrancarConStock(fn) {
 
 const IMG_RESPALDO = "IMG/perfil3.webp";
 const formatoPesos = n => "$" + n.toLocaleString('es-AR');
+// Promo por par vigente (en preventa vale la de preventa)
+const DESC_PAR = MODO_PREVENTA ? PREVENTA.descuentoPar : DESCUENTO_POR_PAR;
+// Seña de preventa, redondeada a $100
+const senaDe = total => Math.round(total * PREVENTA.sena / 100 / 100) * 100;
+// Precio con el de lista tachado cuando hay preventa
+const precioHTML = p => p.precioLista > p.precio
+    ? `<s class="precio-lista">${formatoPesos(p.precioLista)}</s> ${formatoPesos(p.precio)}` : formatoPesos(p.precio);
+// Líneas que se muestran (las retiradas o fuera de la preventa no ensucian el catálogo)
+const lineasVisibles = () => Object.entries(productos).filter(([, p]) => !p.oculto);
 const imagenDe = (linea, sabor) => productos[linea]?.sabores[sabor]?.imagen || productos[linea]?.imagenGenerica || IMG_RESPALDO;
 // Versiones livianas de cada foto: -m (tarjetas, 400px) y -t (miniaturas, 120px)
 const tamanio = (src, suf) => /^IMG\/(ignite|iceking|lostmary|vmix|bcpro)\/|^IMG\/te-/.test(src) ? src.replace(/\.webp$/, suf + ".webp") : src;
@@ -264,7 +339,8 @@ const imgMini = src => tamanio(src, "-t");
 const medir = (evento, datos = {}) => { try { if (typeof gtag === "function") gtag("event", evento, datos); } catch (e) {} };
 const itemGA = (linea, sabor, cantidad = 1) => ({ item_id: linea, item_name: productos[linea]?.nombre, item_variant: sabor, price: productos[linea]?.precio, quantity: cantidad });
 const stockDe = (linea, sabor) => productos[linea]?.sabores[sabor]?.stock ?? 0;
-const verbo = MODO_REPOSICION ? "Reservar" : "Agregar al pedido";
+const reservando = MODO_REPOSICION || MODO_PREVENTA;
+const verbo = reservando ? "Reservar" : "Agregar al pedido";
 
 // Si una imagen no existe, mostramos el logo en vez de un ícono roto
 document.addEventListener("error", e => {
@@ -309,8 +385,17 @@ arrancarConStock(() => {
         }
     }
 
-    // 2. AVISO DE REPOSICIÓN (hero de la home + aviso en fichas)
-    if (MODO_REPOSICION) {
+    // 2. AVISO DE PREVENTA / REPOSICIÓN (hero de la home + aviso en fichas)
+    if (MODO_PREVENTA) {
+        const heroStatus = document.getElementById("hero-stock-status");
+        if (heroStatus) heroStatus.innerHTML = `<span class="pulse-dot" style="background:#FF9500; box-shadow:0 0 8px #FF9500;"></span> Preventa · llega ${PREVENTA.llegaCorto}`;
+        document.querySelectorAll(".reposicion-notice").forEach(el => { el.hidden = true; });
+        // Los 3 pasos de la portada (inicio y localidades)
+        document.querySelectorAll(".sv-flujo").forEach(el => {
+            el.setAttribute("aria-label", "Cómo es la preventa");
+            el.innerHTML = `<li><span>1</span>Elegís</li><li><span class="wa">2</span>Señás ${PREVENTA.sena}%</li><li><span>3</span>Te lo llevo el día que llega</li>`;
+        });
+    } else if (MODO_REPOSICION) {
         const heroStatus = document.getElementById("hero-stock-status");
         if (heroStatus) {
             heroStatus.innerHTML = `<span class="pulse-dot" style="background:#FF9500; box-shadow:0 0 8px #FF9500;"></span> Llega ${FECHA_CORTA} · Reservá sin seña`;
@@ -332,7 +417,7 @@ arrancarConStock(() => {
     // 2b. CATÁLOGO AUTOMÁTICO (páginas de localidades): se arma solo con los
     //     precios, promos y stock de arriba, así no hay que editar cada página.
     document.querySelectorAll("[data-catalogo-auto]").forEach(grid => {
-        const lineas = Object.entries(productos)
+        const lineas = lineasVisibles()
             .map(([id, p]) => ({ id, p, stock: Object.values(p.sabores).reduce((s, x) => s + x.stock, 0) }))
             .sort((a, b) => (b.stock > 0) - (a.stock > 0));
         grid.innerHTML = lineas.map(({ p, stock }) => {
@@ -358,7 +443,7 @@ arrancarConStock(() => {
                     <div class="card-footer-info">
                         <div class="card-price-wrap">
                             <span class="price-label">Precio individual</span>
-                            <span class="price-val">${formatoPesos(p.precio)}</span>
+                            <span class="price-val">${precioHTML(p)}</span>
                         </div>
                         <div class="card-action-btn" aria-label="Ver sabores">
                             <span>Sabores</span>
@@ -387,7 +472,7 @@ arrancarConStock(() => {
     };
 
     document.querySelectorAll("[data-catalogo-lista]").forEach(lista => {
-        const lineas = Object.values(productos)
+        const lineas = lineasVisibles().map(([, p]) => p)
             .map(p => ({ p, ...resumenLinea(p) }))
             .sort((a, b) => (b.stock > 0) - (a.stock > 0));
         lista.innerHTML = lineas.map(({ p, stock, conStock }) => {
@@ -409,7 +494,7 @@ arrancarConStock(() => {
                     <span class="ios-prod-detalle ${claseDetalle}">${detalle}</span>
                 </span>
                 <span class="ios-prod-precio">
-                    <strong>${formatoPesos(p.precio)}</strong>
+                    <strong>${precioHTML(p)}</strong>
                     ${promo}
                 </span>
                 <i class="fa-solid fa-chevron-right ios-chevron" aria-hidden="true"></i>
@@ -419,7 +504,7 @@ arrancarConStock(() => {
 
     // Vidriera: tarjetas grandes deslizables, una por línea
     document.querySelectorAll("[data-vidriera]").forEach(vid => {
-        const lineas = Object.values(productos)
+        const lineas = lineasVisibles().map(([, p]) => p)
             .map(p => ({ p, ...resumenLinea(p) }))
             .sort((a, b) => (b.stock > 0) - (a.stock > 0));
         vid.innerHTML = lineas.map(({ p, stock, conStock }) => {
@@ -440,7 +525,7 @@ arrancarConStock(() => {
                 <span class="vit-top">
                     <span class="vit-marca">${t.marca || ""}</span>
                     <span class="vit-nombre">${t.modelo || p.nombre}</span>
-                    <span class="vit-precio">${formatoPesos(p.precio)}</span>
+                    <span class="vit-precio">${precioHTML(p)}</span>
                 </span>
                 <span class="vit-img"><img src="${imgMedia(p.imagenGenerica || IMG_RESPALDO)}" alt="${p.nombre}" width="220" height="220" loading="lazy"></span>
                 <span class="vit-pie">
@@ -456,7 +541,7 @@ arrancarConStock(() => {
 
     // Textos de la promo general (salen de DESCUENTO_POR_PAR)
     document.querySelectorAll("[data-promo-texto]").forEach(el => {
-        el.textContent = `Llevando 2, de cualquier modelo, ahorrás ${formatoPesos(DESCUENTO_POR_PAR)}.`;
+        el.textContent = "Llevando 2, de cualquier modelo, pagás menos.";
     });
     document.querySelectorAll("[data-promo-linea]").forEach(el => {
         const p = productos[el.closest("[data-product]")?.dataset.product];
@@ -473,7 +558,7 @@ arrancarConStock(() => {
     };
     document.querySelectorAll("[data-cross-sell]").forEach(cont => {
         const actual = cont.dataset.crossSell;
-        const lineas = Object.entries(productos)
+        const lineas = lineasVisibles()
             .map(([id, p]) => ({ id, p, ...resumenLinea(p) }))
             .filter(x => x.id !== actual && x.stock > 0);
         const seccion = cont.closest("section");
@@ -487,7 +572,7 @@ arrancarConStock(() => {
                 <span class="vit-top">
                     <span class="vit-marca">${t.marca || ""}</span>
                     <span class="vit-nombre">${t.modelo || p.nombre}</span>
-                    <span class="vit-precio">${formatoPesos(p.precio)} · <span class="${stock <= 5 ? "vit-stock pocas" : ""}">${estado}</span></span>
+                    <span class="vit-precio">${precioHTML(p)} · <span class="${stock <= 5 ? "vit-stock pocas" : ""}">${estado}</span></span>
                 </span>
                 <span class="vit-img"><img src="${imgMedia(p.imagenGenerica || IMG_RESPALDO)}" alt="" width="180" height="180" loading="lazy"></span>
                 <button type="button" class="vit-agregar" data-linea="${id}"><i class="fa-solid fa-plus"></i> Agregar</button>
@@ -518,7 +603,7 @@ arrancarConStock(() => {
         const nombres = Object.keys(p.sabores).sort((a, b) => (p.sabores[b].stock > 0) - (p.sabores[a].stock > 0));
         hoja.querySelector(".hoja-lista").innerHTML = nombres.map(sabor => {
             const st = p.sabores[sabor].stock, q = enCarritoDe(hojaLinea, sabor);
-            const etiqueta = st <= 0 ? "Sin stock" : p.urgencia ? "🔥 Últimas unidades" : st === 1 ? "Última unidad" : `Quedan ${st}`;
+            const etiqueta = etiquetaStock(st, hojaLinea, sabor).texto;
             return `
             <li class="hoja-fila${st <= 0 ? " agotado" : ""}">
                 <img src="${imgMini(imagenDe(hojaLinea, sabor))}" alt="" width="44" height="44" loading="lazy">
@@ -534,7 +619,7 @@ arrancarConStock(() => {
         hoja.querySelectorAll(".step-btn").forEach(b => b.addEventListener("click", () => sumar(hojaLinea, b.dataset.s, Number(b.dataset.d))));
         const { falta1 } = calcularTotales();
         hoja.querySelector(".hoja-nota").textContent = unidadesTotales() === 0 ? "" :
-            falta1 ? `Sumá 1 más de cualquier modelo y ahorrás ${formatoPesos(DESCUENTO_POR_PAR)}.` : "Promo aplicada en tu pedido.";
+            falta1 ? "Sumá 1 más, de cualquier modelo, y activás la promo x2." : `Promo x2 aplicada en tu ${palabraPedido}.`;
     }
     function abrirSelector(linea) {
         hojaLinea = linea;
@@ -542,7 +627,7 @@ arrancarConStock(() => {
         hoja.querySelector(".hoja-panel").setAttribute("style", estiloLinea(t));
         hoja.querySelector(".hoja-marca").textContent = t.marca || "";
         hoja.querySelector("#hoja-titulo").textContent = t.modelo || p.nombre;
-        hoja.querySelector(".hoja-precio").textContent = `${formatoPesos(p.precio)} c/u`;
+        hoja.querySelector(".hoja-precio").innerHTML = `${precioHTML(p)} c/u` + (MODO_PREVENTA ? ` · señás ${formatoPesos(senaDe(p.precio))}` : "");
         hoja.hidden = false;
         document.body.classList.add("hoja-open");
         pintarHoja();
@@ -555,7 +640,7 @@ arrancarConStock(() => {
 
     // Destacado: la promo con más stock disponible
     document.querySelectorAll("[data-destacado-auto]").forEach(card => {
-        const candidatas = Object.values(productos)
+        const candidatas = lineasVisibles().map(([, p]) => p)
             .map(p => ({ p, ...resumenLinea(p) }))
             .filter(x => x.p.promoPar && x.stock > 0)
             .sort((a, b) => b.stock - a.stock);
@@ -566,7 +651,7 @@ arrancarConStock(() => {
         card.href = p.pagina;
         card.innerHTML = `
             <span class="ios-dest-text">
-                <span class="ios-dest-eyebrow">Promo de la semana</span>
+                <span class="ios-dest-eyebrow">${MODO_PREVENTA ? "Promo de preventa" : "Promo de la semana"}</span>
                 <span class="ios-dest-titulo">2 ${t.modelo || p.nombre} por ${formatoPesos(p.promoPar)}</span>
                 <span class="ios-dest-sub">Combiná los sabores que quieras</span>
                 <span class="ios-dest-btn">Ver sabores <i class="fa-solid fa-chevron-right"></i></span>
@@ -678,15 +763,15 @@ arrancarConStock(() => {
     const continueShoppingBtn = document.getElementById('continue-shopping-btn');
     const promoNotice = document.getElementById('promo-notice');
     const cartTitle = document.querySelector('.cart-header h3');
-    const palabraPedido = MODO_REPOSICION ? "reserva" : "pedido";
-    if (cartTitle) cartTitle.textContent = MODO_REPOSICION ? "Tu Reserva" : "Tu Pedido";
+    const palabraPedido = reservando ? "reserva" : "pedido";
+    if (cartTitle) cartTitle.textContent = MODO_PREVENTA ? "Tu Preventa" : reservando ? "Tu Reserva" : "Tu Pedido";
     if (promoNotice) promoNotice.remove(); // los avisos de promo ahora van dentro de la lista
 
     const unidadesTotales = () => carrito.reduce((s, i) => s + i.cantidad, 0);
     const enCarritoDe = (linea, sabor) => carrito.find(i => i.linea === linea && i.sabor === sabor)?.cantidad || 0;
     const unidadesDeLinea = linea => carrito.filter(i => i.linea === linea).reduce((s, i) => s + i.cantidad, 0);
     const quedanEnLinea = linea => Object.entries(productos[linea].sabores).some(([s, info]) => info.stock > enCarritoDe(linea, s));
-    const ahorroPromo = () => DESCUENTO_POR_PAR;
+    const ahorroPromo = () => DESC_PAR;
 
     // Funciones que se vuelven a dibujar cada vez que cambia el carrito
     const alCambiarCarrito = [() => pintarHoja()];
@@ -743,10 +828,11 @@ arrancarConStock(() => {
         }));
         const unidades = lineas.reduce((s, l) => s + l.cantidad, 0);
         const pares = Math.floor(unidades / 2);
-        const ahorro = pares * DESCUENTO_POR_PAR;
+        const ahorro = pares * DESC_PAR;
         const totalFinal = lineas.reduce((s, l) => s + l.total, 0) - ahorro;
         const falta1 = unidades % 2 === 1;
-        return { lineas, totalFinal, ahorro, pares, falta1 };
+        const sena = MODO_PREVENTA ? senaDe(totalFinal) : 0;
+        return { lineas, totalFinal, ahorro, pares, falta1, sena, saldo: totalFinal - sena };
     }
 
     // ---- Barra fija inferior con el total ----
@@ -779,7 +865,9 @@ arrancarConStock(() => {
         "Costa del Este", "Aguas Verdes", "La Lucila del Mar", "Costa Azul", "San Bernardo del Tuyú",
         "Mar de Ajó", "Nueva Atlantis"];
     const OTRA_LOCALIDAD = "Otra localidad";
-    const TEXTO_SIN_SENA = MODO_REPOSICION
+    const TEXTO_SIN_SENA = MODO_PREVENTA
+        ? `Señás el ${PREVENTA.sena}% por transferencia y el resto lo pagás cuando te lo llevamos.`
+        : MODO_REPOSICION
         ? "Reservás sin seña: pagás recién cuando te lo entregamos. Se confirma por orden de llegada."
         : "No pagás nada en la página: pagás cuando te lo entregamos.";
 
@@ -795,7 +883,7 @@ arrancarConStock(() => {
     if (cartFooter) {
         cartSena = document.createElement('div');
         cartSena.className = 'cart-sena';
-        cartSena.innerHTML = `<i class="fa-brands fa-whatsapp"></i> <span>Se abre WhatsApp con tu ${palabraPedido} armado. ${TEXTO_SIN_SENA}</span>`;
+        cartSena.innerHTML = `<i class="fa-brands fa-whatsapp"></i> <span>Se abre WhatsApp con tu ${palabraPedido} ${reservando ? "armada" : "armado"}. ${TEXTO_SIN_SENA}</span>`;
         cartFooter.prepend(cartSena);
 
         cartEntrega = document.createElement('div');
@@ -835,7 +923,7 @@ arrancarConStock(() => {
                 <h3 id="datos-titulo">¿En qué localidad estás?</h3>
                 <button type="button" class="datos-cerrar" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <p class="datos-intro">Tocá la tuya y se abre WhatsApp con el ${palabraPedido} listo. <strong>Nombre y dirección nos los pasás por ahí.</strong></p>
+            <p class="datos-intro">Tocá la tuya y se abre WhatsApp con ${reservando ? "tu reserva lista" : "el pedido listo"}. <strong>Nombre y dirección nos los pasás por ahí.</strong></p>
             <div class="loc-chips">
                 ${LOCALIDADES.map(l => `<button type="button" class="loc-chip" data-valor="${l}">${l.replace(/^(San Clemente|San Bernardo) del Tuyú$/, "$1")}</button>`).join('')}
                 <button type="button" class="loc-chip loc-chip-otra" data-valor="${OTRA_LOCALIDAD}">Otra</button>
@@ -869,7 +957,7 @@ arrancarConStock(() => {
     function renderizarCarrito() {
         guardarCarritoEnMemoria();
         const totalItems = unidadesTotales();
-        const { lineas, totalFinal, ahorro } = calcularTotales();
+        const { lineas, totalFinal, ahorro, sena, saldo } = calcularTotales();
         const vacio = carrito.length === 0;
 
         if (cartBadge) {
@@ -885,9 +973,14 @@ arrancarConStock(() => {
         if (cartTotalRow) {
             cartTotalRow.hidden = vacio;
             cartTotalRow.innerHTML = vacio ? '' : `
-                <div class="cart-total-linea"><span>Total (${totalItems} ${totalItems === 1 ? 'unidad' : 'unidades'})</span><strong>${formatoPesos(totalFinal)}</strong></div>
+                <div class="cart-total-linea"><span>Total${MODO_PREVENTA ? ' preventa' : ''} (${totalItems} ${totalItems === 1 ? 'unidad' : 'unidades'})</span><strong>${formatoPesos(totalFinal)}</strong></div>
+                ${MODO_PREVENTA ? `
+                <div class="cart-sena-desglose">
+                    <div><span>Señás ahora (${PREVENTA.sena}%)</span><strong>${formatoPesos(sena)}</strong></div>
+                    <div><span>Pagás al recibir</span><strong>${formatoPesos(saldo)}</strong></div>
+                </div>` : ''}
                 <div class="cart-total-extra">
-                    ${ahorro > 0 ? `<span class="cart-total-ahorro">🔥 Ahorrás ${formatoPesos(ahorro)}</span>` : ''}
+                    ${ahorro > 0 ? `<span class="cart-total-ahorro">🔥 Promo x2 aplicada</span>` : ''}
                     <span class="cart-total-envio"><i class="fa-solid fa-truck-fast"></i> Envío gratis</span>
                 </div>`;
         }
@@ -944,7 +1037,7 @@ arrancarConStock(() => {
             const a = document.createElement('a');
             a.className = 'promo-aviso';
             a.href = 'index.html#productos';
-            a.innerHTML = `<span>🔥 Sumá 1 vaper más, <strong>de cualquier modelo</strong>, y ahorrás ${formatoPesos(DESCUENTO_POR_PAR)}</span><i class="fa-solid fa-chevron-right"></i>`;
+            a.innerHTML = `<span>🔥 Sumá 1 vaper más, <strong>de cualquier modelo</strong>, y activás la promo x2</span><i class="fa-solid fa-chevron-right"></i>`;
             a.addEventListener('click', e => {
                 if (document.querySelector('[data-cross-sell], [data-vidriera]')) {
                     e.preventDefault(); abrirCarrito(false);
@@ -971,7 +1064,21 @@ arrancarConStock(() => {
 
     // Mensaje siempre con el mismo formato, fácil de leer y de copiar a tu planilla
     function armarMensaje() {
-        const { lineas, totalFinal } = calcularTotales();
+        const { lineas, totalFinal, sena, saldo } = calcularTotales();
+        if (MODO_PREVENTA) {
+            let m = `Hola *Santa Vape*! 💨 Quiero *reservar en preventa* (llega ${PREVENTA.llegaCorto}):\n`;
+            m += `🧾 *Preventa ${codigoPedido()}*\n\n`;
+            carrito.forEach(item => { m += `• ${item.cantidad}x ${productos[item.linea].nombre} – ${item.sabor}\n`; });
+            const { pares, ahorro } = calcularTotales();
+            if (pares > 0) m += `🔥 Promo ${pares} ${pares === 1 ? "par" : "pares"}: -${formatoPesos(ahorro)}\n`;
+            m += `\n💰 *Total preventa: ${formatoPesos(totalFinal)}* (envío gratis)\n`;
+            m += `✅ *Seña ahora (${PREVENTA.sena}%): ${formatoPesos(sena)}* por transferencia\n`;
+            m += `🛵 Al recibir: ${formatoPesos(saldo)} (efectivo o transferencia)\n\n`;
+            m += `📍 ${datosCliente.localidad === OTRA_LOCALIDAD ? 'Localidad: te la paso por acá' : datosCliente.localidad}\n`;
+            if (datosCliente.nombre) m += `👤 ${datosCliente.nombre}\n`;
+            m += datosCliente.direccion ? `🏠 ${datosCliente.direccion}` : `🏠 Mi dirección es: `;
+            return m;
+        }
         let m = MODO_REPOSICION
             ? `Hola *Santa Vape*! 💨 Quiero *reservar* (llega ${FECHA_REPOSICION}):\n`
             : `Hola *Santa Vape*! 💨 Quiero hacer este pedido:\n`;
@@ -1040,9 +1147,20 @@ arrancarConStock(() => {
     const saborEs = (linea, sabor) => productos[linea].sabores[sabor].es || SABOR_ES[sabor] || (productos[linea].sabores[sabor].descripcion || "").split(/[,.:]/)[0];
 
     // "Cómo es el pedido": muchos creían que había que pagar en la página
-    function crearComoPedir() {
+    function crearComoPedir(enInicio) {
         const el = document.createElement('div');
-        el.className = 'como-pedir';
+        el.className = 'como-pedir' + (MODO_PREVENTA ? ' como-pedir-preventa' : '') + (enInicio ? ' como-pedir-inicio' : '');
+        if (MODO_PREVENTA) {
+            el.innerHTML = `
+            <p class="como-pedir-titulo">Preventa en 3 pasos</p>
+            <ol>
+                <li><span class="cp-num">1</span><span>Elegís tu sabor</span></li>
+                <li><span class="cp-num cp-wa">2</span><span>Señás el ${PREVENTA.sena}%</span></li>
+                <li><span class="cp-num">3</span><span>Te lo llevo el día que llega</span></li>
+            </ol>
+            <p class="como-pedir-nota">Llega el ${PREVENTA.llega}. El resto lo pagás al recibir.</p>`;
+            return el;
+        }
         el.innerHTML = `
             <p class="como-pedir-titulo">¿Cómo es el ${palabraPedido}?</p>
             <ol>
@@ -1055,7 +1173,14 @@ arrancarConStock(() => {
     }
 
     // 4. FICHA DE PRODUCTO: GRILLA DE SABORES + CANTIDAD CON − / + + BARRA FIJA DE COMPRA
-    function etiquetaStock(stock, linea) {
+    function etiquetaStock(stock, linea, sabor) {
+        if (MODO_PREVENTA && PREVENTA.cupos[linea]) {
+            const cupo = productos[linea]?.sabores[sabor]?.cupo || 0;
+            if (stock <= 0) return { texto: "Sin cupos", clase: "st-out" };
+            if (stock === 1) return { texto: "¡Último cupo!", clase: "st-low" };
+            if (cupo && stock < cupo) return { texto: `Quedan ${stock} de ${cupo}`, clase: stock <= 3 ? "st-low" : "st-ok" };
+            return { texto: `${stock} cupos`, clase: stock <= 3 ? "st-low" : "st-ok" };
+        }
         if (stock <= 0) return { texto: "Sin stock", clase: "st-out" };
         if (linea && productos[linea] && productos[linea].urgencia) return { texto: "🔥 ¡ÚLTIMAS UNIDADES!", clase: "st-ultimas" };
         if (stock === 1) return { texto: "Última unidad", clase: "st-low" };
@@ -1116,7 +1241,7 @@ arrancarConStock(() => {
             const qty = enCarritoDe(linea, elegido);
 
             if (stockInfo) {
-                const e = qty > 0 && qty >= stock ? { texto: "Ya tenés todas", clase: "st-max" } : etiquetaStock(stock, linea);
+                const e = qty > 0 && qty >= stock ? { texto: "Ya tenés todas", clase: "st-max" } : etiquetaStock(stock, linea, elegido);
                 stockInfo.innerHTML = `<span class="flavor-stock ${e.clase}">${e.texto}</span>`;
             }
 
@@ -1184,7 +1309,7 @@ arrancarConStock(() => {
             btn.className = 'pb-btn' + (stock <= 0 ? ' pb-avisame' : qty > 0 ? ' pb-ver' : '');
             btn.innerHTML = stock <= 0 ? '<i class="fa-regular fa-bell"></i> Avisame'
                 : qty > 0 ? `Ver ${palabraPedido} (${total}) <i class="fa-solid fa-arrow-right"></i>`
-                : `<i class="fa-solid fa-plus"></i> ${MODO_REPOSICION ? 'Reservar' : 'Agregar'}`;
+                : `<i class="fa-solid fa-plus"></i> ${reservando ? 'Reservar' : 'Agregar'}`;
             const ver = barra.querySelector('.pb-carrito');
             ver.hidden = total === 0 || qty > 0;
             ver.querySelector('span').textContent = total;
@@ -1226,7 +1351,7 @@ arrancarConStock(() => {
 
             nombres.forEach(sabor => {
                 const info = datos.sabores[sabor];
-                const e = etiquetaStock(info.stock);
+                const e = etiquetaStock(info.stock, linea, sabor);
                 const li = document.createElement("li");
                 li.setAttribute("role", "option");
                 li.setAttribute("tabindex", "-1");
@@ -1285,7 +1410,7 @@ arrancarConStock(() => {
             grid.setAttribute('aria-label', 'Sabores');
             nombres.forEach(sabor => {
                 const st = datos.sabores[sabor].stock;
-                const e = etiquetaStock(st, linea);
+                const e = etiquetaStock(st, linea, sabor);
                 const ch = document.createElement('button');
                 ch.type = 'button';
                 ch.className = 'sabor-chip' + (st <= 0 ? ' agotado' : '');
@@ -1296,7 +1421,7 @@ arrancarConStock(() => {
                     <span class="sabor-chip-txt">
                         <span class="sabor-chip-nombre">${sabor}</span>
                         <span class="sabor-chip-es">${saborEs(linea, sabor)}</span>
-                        <span class="sabor-chip-stock ${e.clase}">${st <= 0 ? 'Agotado' : e.texto}</span>
+                        <span class="sabor-chip-stock ${e.clase}">${st <= 0 ? (MODO_PREVENTA && PREVENTA.cupos[linea] ? 'Sin cupos' : 'Agotado') : e.texto}</span>
                     </span>
                     <span class="sabor-chip-qty" hidden></span>`;
                 ch.addEventListener('click', () => {
@@ -1311,20 +1436,20 @@ arrancarConStock(() => {
             // Orden: sabores → botón → sumá otro modelo → cómo es el pedido
             const comoPedir = crearComoPedir();
             (qtyRow || buyBtn)?.after(comoPedir);
-            const otros = Object.entries(productos)
+            const otros = lineasVisibles()
                 .map(([id, p]) => ({ id, p, ...resumenLinea(p) }))
                 .filter(x => x.id !== linea && x.stock > 0);
             if (otros.length) {
                 const mini = document.createElement('div');
                 mini.className = 'mini-otros';
                 mini.innerHTML = `
-                    <p class="mini-otros-titulo">🔥 Llevando 2, <strong>de cualquier modelo</strong>, ahorrás ${formatoPesos(DESCUENTO_POR_PAR)}</p>
+                    <p class="mini-otros-titulo">🔥 Llevando 2, <strong>de cualquier modelo</strong>, pagás menos</p>
                     <div class="mini-otros-lista">
                         ${otros.map(({ id, p }) => {
                             const t = p.tarjeta || {};
                             return `<button type="button" class="mini-otro" data-linea="${id}" style="${estiloLinea(t)}">
                                 <img src="${imgMini(p.imagenGenerica || IMG_RESPALDO)}" alt="" width="40" height="40" loading="lazy">
-                                <span class="mini-otro-txt"><b>${t.modelo || p.nombre}</b><small>${formatoPesos(p.precio)}</small></span>
+                                <span class="mini-otro-txt"><b>${t.modelo || p.nombre}</b><small>${precioHTML(p)}</small></span>
                                 <span class="mini-otro-mas" aria-hidden="true">+</span>
                             </button>`;
                         }).join('')}
@@ -1507,7 +1632,8 @@ document.addEventListener("click", e => {
 (function () {
   var r = document.querySelector("[data-rota]");
   if (!r) return;
-  var t = r.querySelector(".sv-rota-txt"), frases = r.dataset.rota.split("|"), i = 0;
+  var t = r.querySelector(".sv-rota-txt"), frases = r.dataset.rota.split("|").filter(function (f) { return !(MODO_PREVENTA && /al recibir|en el día/.test(f)); }), i = 0;
+  if (t && frases.length) t.textContent = frases[0];
   if (!t || frases.length < 2) return;
   var quieto = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   setInterval(function () {
