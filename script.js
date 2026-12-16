@@ -44,7 +44,8 @@ const PREVENTA = {
     // Urgencia con datos reales de tus ventas (tanda anterior: llegó el 18/11, BC Pro y V-Mix agotados el 24/11)
     tandaAnterior: "La tanda anterior se agotó en una semana",
     masPedidos: { bcpro: ["Strawberry Kiwi", "Blue Razz Ice"] }, // los más vendidos de la tanda anterior
-    mostrarReservadosDesde: 3, // "Ya se reservaron N de 58" aparece solo cuando hay al menos 3 señas cargadas
+    mostrarReservadosDesde: 3, // "Ya se reservaron N" aparece solo cuando hay al menos 3 señas cargadas
+    mostrarQuedanHasta: 3,     // el número exacto se muestra solo cuando quedan pocas; antes dice "Stock limitado"
     precio:      { bcpro: 27990, vmix: 34990 },
     // Lo que trae el pedido 192180 (58 u.): no se puede reservar ni uno más
     cupos: {
@@ -403,10 +404,14 @@ arrancarConStock(() => {
             const p = linea && productos[linea];
             const el = document.createElement("div");
             el.className = "pv-urgencia" + (linea ? " pv-urgencia-ficha" : "");
-            const vmix = Object.values(PREVENTA.cupos.vmix || {}).reduce((a, b) => a + b, 0);
+            // Pocas unidades de una línea (ej. V-Mix): ahí sí va el número, porque genera más urgencia que esconderlo
+            const libresDe = l => Object.values(productos[l]?.sabores || {}).reduce((a, x) => a + x.stock, 0);
+            const pocas = (linea ? [linea] : Object.keys(PREVENTA.cupos)).filter(l => libresDe(l) > 0 && libresDe(l) <= 6)
+                .map(l => `${linea ? "Quedan" : (productos[l].tarjeta?.modelo || productos[l].nombre).replace(/ \d+K$/, "") + ": quedan"} <strong>${libresDe(l)}</strong>`);
+            const linea1 = ["Stock limitado", ...pocas].join(" · ");
             const cuenta = reservados >= PREVENTA.mostrarReservadosDesde
-                ? `<p class="pv-u-res"><strong>Ya se reservaron ${reservados} de ${total}</strong></p><div class="pv-u-barra"><span style="width:${Math.round(reservados / total * 100)}%"></span></div>`
-                : `<p class="pv-u-res">Vienen solo <strong>${total}</strong>${!linea && vmix ? ` · V-Mix: solo <strong>${vmix}</strong>` : ""}</p>`;
+                ? `<p class="pv-u-res"><strong>Ya se reservaron ${reservados}</strong> · ${linea1}</p><div class="pv-u-barra"><span style="width:${Math.round(reservados / total * 100)}%"></span></div>`
+                : `<p class="pv-u-res">${linea1}</p>`;
             el.innerHTML = `
                 <p class="pv-u-titulo">🔥 ${PREVENTA.tandaAnterior}</p>
                 ${p ? "" : `<p class="pv-u-sub">Reservá a precio de preventa: cuando llegue vuelve a precio de lista.</p>`}
@@ -1206,12 +1211,11 @@ arrancarConStock(() => {
     // 4. FICHA DE PRODUCTO: GRILLA DE SABORES + CANTIDAD CON − / + + BARRA FIJA DE COMPRA
     function etiquetaStock(stock, linea, sabor) {
         if (MODO_PREVENTA && PREVENTA.cupos[linea]) {
-            const cupo = productos[linea]?.sabores[sabor]?.cupo || 0;
             if (stock <= 0) return { texto: "Sin cupos", clase: "st-out" };
-            if (stock === 1) return { texto: "¡Último cupo!", clase: "st-low" };
-            if (cupo && stock < cupo) return { texto: `Quedan ${stock} de ${cupo}`, clase: stock <= 3 ? "st-low" : "st-ok" };
+            if (stock === 1) return { texto: "¡Queda 1!", clase: "st-low" };
+            if (stock <= PREVENTA.mostrarQuedanHasta) return { texto: `¡Quedan ${stock}!`, clase: "st-low" };
             if ((PREVENTA.masPedidos[linea] || []).includes(sabor)) return { texto: "⭐ Más pedido", clase: "st-top" };
-            return { texto: `${stock} cupos`, clase: stock <= 3 ? "st-low" : "st-ok" };
+            return { texto: "Stock limitado", clase: "st-ok" };
         }
         if (stock <= 0) return { texto: "Sin stock", clase: "st-out" };
         if (linea && productos[linea] && productos[linea].urgencia) return { texto: "🔥 ¡ÚLTIMAS UNIDADES!", clase: "st-ultimas" };
