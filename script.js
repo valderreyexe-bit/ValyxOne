@@ -346,6 +346,19 @@ const iconosSabor = (linea, sabor) => {
 };
 // Líneas que se muestran (las retiradas o fuera de la preventa no ensucian el catálogo)
 const lineasVisibles = () => Object.entries(productos).filter(([, p]) => !p.oculto);
+
+// Lugar reservado arriba del catálogo, apenas carga el script: así la página no "salta"
+// cuando después se arman el cartel de preventa y el filtro de sabores.
+function reservarArriba() {
+    document.querySelectorAll("[data-vidriera]").forEach(v => {
+        const sec = v.closest("section") || v.parentNode;
+        // El lugar ya viene en el HTML (así no salta nada al cargar); si falta, lo creamos
+        let d = sec.querySelector(".arriba-productos");
+        if (!d) { d = document.createElement("div"); d.className = "arriba-productos"; sec.prepend(d); }
+        if (!MODO_PREVENTA) d.classList.add("sin-preventa");
+    });
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", reservarArriba); else reservarArriba();
 const imagenDe = (linea, sabor) => productos[linea]?.sabores[sabor]?.imagen || productos[linea]?.imagenGenerica || IMG_RESPALDO;
 // Versiones livianas de cada foto: -m (tarjetas, 400px) y -t (miniaturas, 120px)
 const tamanio = (src, suf) => /^IMG\/(ignite|iceking|lostmary|vmix|bcpro)\/|^IMG\/te-/.test(src) ? src.replace(/\.webp$/, suf + ".webp") : src;
@@ -363,8 +376,15 @@ document.addEventListener("error", e => {
     const img = e.target;
     if (img.tagName !== "IMG" || img.dataset.respaldo) return;
     const src = img.getAttribute("src") || "";
+    // Señal floja (playa, 4G): reintentamos una vez la misma foto antes de rendirnos
+    if (!img.dataset.reintento) {
+        img.dataset.reintento = "1";
+        setTimeout(() => { img.src = src + (src.includes("?") ? "&" : "?") + "r=1"; }, 1500);
+        return;
+    }
+    const limpia = src.replace(/[?&]r=1$/, "");
     // Si falta la versión chica (-m / -t), probamos con la foto original
-    if (/-[mt]\.webp$/.test(src)) { img.src = src.replace(/-[mt]\.webp$/, ".webp"); return; }
+    if (/-[mt]\.webp$/.test(limpia)) { img.src = limpia.replace(/-[mt]\.webp$/, ".webp"); return; }
     img.dataset.respaldo = "1";
     img.src = IMG_RESPALDO;
 }, true);
@@ -429,10 +449,14 @@ arrancarConStock(() => {
                 ${cuenta}`;
             return el;
         };
-        document.querySelectorAll("[data-vidriera]").forEach(v => (v.closest("section") || v.parentNode).prepend(crearUrgencia()));
+        document.querySelectorAll(".arriba-productos").forEach(a => a.prepend(crearUrgencia()));
         document.querySelectorAll("[data-product]").forEach(card => {
             const l = card.dataset.product, ancla = card.querySelector(".pdp-sena");
             if (PREVENTA.cupos[l] && ancla) ancla.after(crearUrgencia(l));
+        });
+        // Textos fijos que en preventa dirían algo que no es (todo se paga al recibir)
+        document.querySelectorAll(".pdp-garantias li").forEach(li => {
+            if (/Pagás al recibir/.test(li.textContent)) li.lastChild.textContent = ` Señás ${PREVENTA.sena}%, el resto al recibir`;
         });
         // Los 3 pasos de la portada (inicio y localidades)
         document.querySelectorAll(".sv-flujo").forEach(el => {
@@ -1232,14 +1256,13 @@ arrancarConStock(() => {
         const top = (l, sabor) => (PREVENTA.masPedidos[l] || []).includes(sabor);
         const precioMin = Math.min(...todos().map(i => i.p.precio));
         const FILTROS = [
-            { id: "todos", txt: "Todos", f: () => true },
             { id: "top", txt: "⭐ Más pedidos", f: i => top(i.l, i.sabor) },
             ...Object.entries(FAMILIAS).map(([id, fam]) => ({ id, txt: `${fam.icono} ${fam.nombre}`, f: i => (i.x.fam || []).includes(id) })),
             { id: "helado", txt: "❄️ Helado", f: i => !!i.x.frio },
             { id: "dos", txt: "🔀 Dos en uno", f: i => i.l === "vmix" },
             { id: "barato", txt: "💸 El más barato", f: i => i.p.precio === precioMin }
-        ].filter(fl => fl.id === "todos" || todos().some(fl.f));
-        let activo = "todos";
+        ].filter(fl => todos().some(fl.f));
+        let activo = null; // sin filtro: solo los chips (la lista aparece al tocar uno)
 
         const caja = document.createElement("div");
         caja.className = "buscador";
@@ -1249,16 +1272,18 @@ arrancarConStock(() => {
                 ${FILTROS.map(fl => `<button type="button" class="bus-chip" data-f="${fl.id}" aria-pressed="false">${fl.txt}</button>`).join("")}
             </div>
             <ul class="bus-lista"></ul>`;
-        (seccion.querySelector("h2") || vid).before(caja);
+        (seccion.querySelector(".arriba-productos") || vid.parentNode).append(caja);
         const lista = caja.querySelector(".bus-lista");
 
         function pintar() {
-            const fl = FILTROS.find(x => x.id === activo) || FILTROS[0];
+            const fl = FILTROS.find(x => x.id === activo);
             caja.querySelectorAll(".bus-chip").forEach(b => {
                 const on = b.dataset.f === activo;
                 b.classList.toggle("activo", on);
                 b.setAttribute("aria-pressed", String(on));
             });
+            lista.hidden = !fl;
+            if (!fl) { lista.innerHTML = ""; return; }
             const items = todos().filter(fl.f)
                 .sort((a, b) => top(b.l, b.sabor) - top(a.l, a.sabor) || a.p.precio - b.p.precio);
             lista.innerHTML = items.map(({ l, p, sabor, x }) => {
@@ -1284,8 +1309,8 @@ arrancarConStock(() => {
         caja.querySelector(".bus-chips").addEventListener("click", e => {
             const b = e.target.closest(".bus-chip");
             if (!b) return;
-            activo = b.dataset.f === activo ? "todos" : b.dataset.f; // tocar de nuevo = sacar el filtro
-            medir("filtro_sabor", { filtro: activo });
+            activo = b.dataset.f === activo ? null : b.dataset.f; // tocar de nuevo = sacar el filtro
+            if (activo) medir("filtro_sabor", { filtro: activo });
             pintar();
         });
         lista.addEventListener("click", e => {
@@ -1443,7 +1468,7 @@ arrancarConStock(() => {
             elegido = sabor;
             const info = datos.sabores[sabor];
             const img = imagenDe(linea, sabor);
-            if (imgEl) { delete imgEl.dataset.respaldo; imgEl.src = img; imgEl.alt = `${datos.nombre} - ${sabor}`; }
+            if (imgEl) { delete imgEl.dataset.respaldo; delete imgEl.dataset.reintento; imgEl.src = img; imgEl.alt = `${datos.nombre} - ${sabor}`; }
             if (descEl) descEl.textContent = info.descripcion;
             if (descTitle) descTitle.textContent = `Perfil del sabor: ${sabor}`;
             if (elegidoInfo) elegidoInfo.innerHTML = `<strong>${tituloSabor(linea, sabor)}:</strong> ${escaparHTML(info.descripcion || "")}`;
