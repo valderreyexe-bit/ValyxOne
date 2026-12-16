@@ -1,4 +1,4 @@
-const CACHE_NAME = 'santavape-live-v5';
+const CACHE_NAME = 'santavape-live-v6';
 
 self.addEventListener('install', () => self.skipWaiting());
 
@@ -17,8 +17,12 @@ self.addEventListener('fetch', (event) => {
     const req = event.request;
     if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
 
+    // Páginas, script y estilos: siempre se pregunta al servidor si hay versión nueva
+    // (nunca se usa una copia vieja del navegador si hay señal).
+    const esPagina = req.mode === 'navigate' || /\.(html|js|css|json|xml)$/.test(new URL(req.url).pathname);
+    const pedido = esPagina ? fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(req);
     event.respondWith(
-        fetch(req)
+        pedido
             .then(res => {
                 if (res.ok) {
                     const copia = res.clone();
