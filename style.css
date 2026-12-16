@@ -1305,3 +1305,32 @@ body.no-scroll .pdp-barra, body.popup-active .pdp-barra, body.cart-open .pdp-bar
 .pv-urgencia-ficha { padding: 10px 12px; }
 .pv-urgencia-ficha .pv-u-titulo { font-size: 0.9rem; }
 .pv-urgencia-ficha .pv-u-res { margin-top: 4px !important; }
+
+/* ===== Nombres de sabor en español + "¿Qué te gusta?" ===== */
+.sabor-chip-nombre { -webkit-line-clamp: 2 !important; font-size: 0.84rem; }
+.sabor-chip-es { font-style: italic; }
+.sabor-elegido { margin: 10px 2px 0; font-size: 0.9rem; line-height: 1.4; color: var(--text-muted); }
+.sabor-elegido strong { color: var(--text-dark); }
+.cart-item-original { font-size: 0.75rem; color: var(--text-muted); font-style: italic; margin-top: 1px; }
+.buscador { margin: 0 0 26px; }
+.buscador .sv-h2 { margin-bottom: 12px; }
+.bus-chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 10px; margin: 0 -2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.bus-chips::-webkit-scrollbar { display: none; }
+.bus-chip { flex-shrink: 0; min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1.5px solid rgba(0,0,0,0.1); background: #FFFFFF; color: var(--text-dark); font: inherit; font-size: 0.9rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.bus-chip.activo { background: var(--primary-blue); border-color: var(--primary-blue); color: #FFFFFF; }
+.bus-chip:focus-visible { outline: 2px solid var(--primary-blue); outline-offset: 2px; }
+.bus-lista { list-style: none; margin: 0; padding: 4px 12px; border-radius: 18px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+.bus-fila:last-child { border-bottom: 0; }
+.bus-fila .hoja-sabor span { overflow-wrap: anywhere; }
+.bus-fila .hoja-sabor > span:nth-of-type(1) { font-style: italic; }
+.bus-meta { margin-top: 2px; }
+.bus-stock { font-size: 0.78rem; font-weight: 700; margin-top: 2px; background: none !important; padding: 0 !important; color: #0E7A5F; }
+.bus-stock.st-low { color: #D9480F; }
+.bus-stock.st-top { color: #B25000; }
+.bus-fila .bus-mas { width: 42px; height: 42px; flex-shrink: 0; border-radius: 50%; border: 0; background: var(--primary-blue); color: #FFFFFF; font-size: 1.4rem; font-weight: 600; cursor: pointer; }
+.bus-fila .bus-mas:active { transform: scale(0.92); }
+/* En el celu, un sabor por renglón: el nombre se lee entero */
+@media (max-width: 599px) {
+    .sabor-grid { grid-template-columns: 1fr; }
+    .sabor-chip-nombre, .sabor-chip-es { display: block !important; -webkit-line-clamp: unset !important; overflow: visible; white-space: normal; }
+}

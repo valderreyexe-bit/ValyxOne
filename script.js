@@ -142,13 +142,14 @@ const productos = {
         promoPar: 68200,
         emoji: "🔀",
         imagenGenerica: "IMG/vmix/watermelon-grape-ice.webp",
+        // es: nombre en español (va grande) · fam: familias de sabor (filtro e íconos) · frio: si es helado
         sabores: {
-            "Cherry / Grape Ice":                 { stock: 0, es: "Cereza / uva helada", descripcion: "Cereza de un lado y uva helada del otro." },
-            "Blueberry / Strawberry":             { stock: 0, es: "Arándano / frutilla", descripcion: "Arándano de un lado y frutilla del otro." },
-            "Kiwi Passion Guava Ice / Strawberry Ice":{ stock: 0, es: "Tropical / frutilla helada", descripcion: "Kiwi, maracuyá y guayaba de un lado; frutilla helada del otro." },
-            "Watermelon Ice / Grape Ice":         { stock: 0, imagen: "IMG/vmix/watermelon-grape-ice.webp", es: "Sandía / uva helada", descripcion: "Sandía de un lado y uva helada del otro." },
-            "Strawberry Kiwi Ice / Grape Kiwi Ice": { stock: 0, imagen: "IMG/vmix/strawberry-kiwi-grape-kiwi.webp", es: "Frutilla-kiwi / uva-kiwi", descripcion: "Frutilla con kiwi de un lado; uva con kiwi del otro." },
-            "Pineapple / Passion Fruit Sour Kiwi": { stock: 0, es: "Ananá / maracuyá y kiwi ácido", descripcion: "Ananá dulce de un lado; maracuyá con kiwi ácido del otro." }
+            "Strawberry Kiwi Ice / Grape Kiwi Ice":    { stock: 0, imagen: "IMG/vmix/strawberry-kiwi-grape-kiwi.webp", es: "Frutilla-kiwi / Uva-kiwi", fam: ["frutilla", "uva"], frio: true, descripcion: "Dos en uno: frutilla con kiwi o uva con kiwi, los dos helados." },
+            "Kiwi Passion Guava Ice / Strawberry Ice": { stock: 0, es: "Tropical / Frutilla helada", fam: ["tropical", "frutilla"], frio: true, descripcion: "Kiwi, maracuyá y guayaba de un lado; frutilla helada del otro." },
+            "Pineapple / Passion Fruit Sour Kiwi":     { stock: 0, es: "Ananá / Maracuyá y kiwi", fam: ["tropical"], descripcion: "Ananá dulce de un lado; maracuyá con kiwi ácido del otro." },
+            "Cherry / Grape Ice":                      { stock: 0, es: "Cereza / Uva helada", fam: ["uva"], frio: true, descripcion: "Cereza de un lado y uva helada del otro." },
+            "Blueberry / Strawberry":                  { stock: 0, es: "Arándano / Frutilla", fam: ["berries", "frutilla"], descripcion: "Arándano de un lado y frutilla del otro." },
+            "Watermelon Ice / Grape Ice":              { stock: 0, imagen: "IMG/vmix/watermelon-grape-ice.webp", es: "Sandía / Uva helada", fam: ["sandia", "uva"], frio: true, descripcion: "Sandía de un lado y uva helada del otro." }
         }
     },
     bcpro: {
@@ -160,14 +161,14 @@ const productos = {
         emoji: "💨",
         imagenGenerica: "IMG/bcpro/ebcreate-bc-pro.webp",
         sabores: {
-            "Strawberry Kiwi":   { stock: 0, es: "Frutilla y kiwi", descripcion: "Frutilla dulce con el toque ácido del kiwi." },
-            "Blue Razz Ice":     { stock: 0, es: "Frambuesa azul helada", descripcion: "Frambuesa azul ácida con final helado." },
-            "Watermelon Peach":  { stock: 0, es: "Sandía y durazno", descripcion: "Sandía fresca con durazno maduro." },
-            "Triple Berry":      { stock: 0, es: "Frutos rojos", descripcion: "Mix de frutos rojos dulce e intenso." },
-            "Strawberry Blend":  { stock: 0, es: "Mix de frutilla", descripcion: "Distintas frutillas en un mix bien dulce." },
-            "Grape Twist":       { stock: 0, es: "Uva", descripcion: "Uva dulce con un giro ácido." },
-            "Strawberry Raspberry Frost": { stock: 0, es: "Frutilla y frambuesa helada", descripcion: "Frutilla y frambuesa dulces con un final helado." },
-            "Tropical Baja":     { stock: 0, es: "Mix tropical", descripcion: "Frutas tropicales jugosas, dulce y fresco." }
+            "Strawberry Kiwi":            { stock: 0, es: "Frutilla y kiwi", fam: ["frutilla"], descripcion: "Dulce y frutal, con el toque ácido del kiwi." },
+            "Blue Razz Ice":              { stock: 0, es: "Frambuesa azul helada", fam: ["berries"], frio: true, descripcion: "Tipo caramelo de frambuesa, ácido y bien helado." },
+            "Strawberry Blend":           { stock: 0, es: "Mix de frutillas", fam: ["frutilla"], descripcion: "Frutilla dulce de punta a punta, tipo golosina." },
+            "Strawberry Raspberry Frost": { stock: 0, es: "Frutilla y frambuesa helada", fam: ["frutilla", "berries"], frio: true, descripcion: "Frutos rojos dulces con un final helado." },
+            "Grape Twist":                { stock: 0, es: "Uva", fam: ["uva"], descripcion: "Uva dulce tipo chicle, con un toque ácido." },
+            "Tropical Baja":              { stock: 0, es: "Tropical", fam: ["tropical"], descripcion: "Frutas tropicales jugosas: dulce y fresco." },
+            "Watermelon Peach":           { stock: 0, es: "Sandía y durazno", fam: ["sandia"], descripcion: "Sandía fresca con durazno maduro." },
+            "Triple Berry":               { stock: 0, es: "Frutos rojos", fam: ["berries"], descripcion: "Mix de frutos rojos dulce e intenso." }
         }
     }
 };
@@ -333,6 +334,16 @@ const senaDe = total => Math.round(total * PREVENTA.sena / 100 / 100) * 100;
 // Precio con el de lista tachado cuando hay preventa
 const precioHTML = p => p.precioLista > p.precio
     ? `<s class="precio-lista">${formatoPesos(p.precioLista)}</s> ${formatoPesos(p.precio)}` : formatoPesos(p.precio);
+// Familias de sabor: el mismo ícono se repite en toda la página (filtro, fichas, hoja y carrito)
+const FAMILIAS = {
+    frutilla: { icono: "🍓", nombre: "Frutilla" }, uva: { icono: "🍇", nombre: "Uva" },
+    berries: { icono: "🫐", nombre: "Berries" }, tropical: { icono: "🌴", nombre: "Tropical" },
+    sandia: { icono: "🍉", nombre: "Sandía" }
+};
+const iconosSabor = (linea, sabor) => {
+    const x = productos[linea]?.sabores[sabor] || {};
+    return (x.fam || []).map(f => FAMILIAS[f]?.icono || "").join("") + (x.frio ? "❄️" : "");
+};
 // Líneas que se muestran (las retiradas o fuera de la preventa no ensucian el catálogo)
 const lineasVisibles = () => Object.entries(productos).filter(([, p]) => !p.oculto);
 const imagenDe = (linea, sabor) => productos[linea]?.sabores[sabor]?.imagen || productos[linea]?.imagenGenerica || IMG_RESPALDO;
@@ -418,7 +429,7 @@ arrancarConStock(() => {
                 ${cuenta}`;
             return el;
         };
-        document.querySelectorAll("[data-vidriera]").forEach(v => v.before(crearUrgencia()));
+        document.querySelectorAll("[data-vidriera]").forEach(v => (v.closest("section") || v.parentNode).prepend(crearUrgencia()));
         document.querySelectorAll("[data-product]").forEach(card => {
             const l = card.dataset.product, ancla = card.querySelector(".pdp-sena");
             if (PREVENTA.cupos[l] && ancla) ancla.after(crearUrgencia(l));
@@ -640,7 +651,7 @@ arrancarConStock(() => {
             return `
             <li class="hoja-fila${st <= 0 ? " agotado" : ""}">
                 <img src="${imgMini(imagenDe(hojaLinea, sabor))}" alt="" width="44" height="44" loading="lazy">
-                <span class="hoja-sabor"><strong>${sabor}</strong><span>${st > 0 ? saborEs(hojaLinea, sabor) + " · " : ""}${etiqueta}</span></span>
+                <span class="hoja-sabor"><strong>${tituloSabor(hojaLinea, sabor)}</strong><span>${sabor} · ${etiqueta}</span></span>
                 ${st > 0 ? `
                 <span class="stepper">
                     <button type="button" class="step-btn" data-s="${sabor}" data-d="-1" aria-label="Restar ${sabor}" ${q <= 0 ? "disabled" : ""}>−</button>
@@ -1054,7 +1065,8 @@ arrancarConStock(() => {
                 <img src="${imgMini(imagenDe(item.linea, item.sabor))}" alt="${p.nombre} - ${item.sabor}" width="60" height="60">
                 <div class="cart-item-info">
                     <div class="cart-item-title">${p.nombre}</div>
-                    <div class="cart-item-flavor">${item.sabor}</div>
+                    <div class="cart-item-flavor">${tituloSabor(item.linea, item.sabor)}</div>
+                    <div class="cart-item-original">${item.sabor}</div>
                     <div class="cart-item-row">
                         <div class="cart-item-controls">
                             <button type="button" data-d="-1" aria-label="${item.cantidad === 1 ? 'Quitar' : 'Restar uno de'} ${item.sabor}">${item.cantidad === 1 ? '<i class="fa-solid fa-trash-can"></i>' : '−'}</button>
@@ -1181,6 +1193,8 @@ arrancarConStock(() => {
         "Bubbaloo Tutti Frutti": "Chicle tutti frutti"
     };
     const saborEs = (linea, sabor) => productos[linea].sabores[sabor].es || SABOR_ES[sabor] || (productos[linea].sabores[sabor].descripcion || "").split(/[,.:]/)[0];
+    // Nombre para mostrar: íconos + español grande. El original de la caja va abajo, más chico.
+    function tituloSabor(linea, sabor) { return `${iconosSabor(linea, sabor)} ${saborEs(linea, sabor)}`.trim(); }
 
     // "Cómo es el pedido": muchos creían que había que pagar en la página
     function crearComoPedir(enInicio) {
@@ -1207,6 +1221,80 @@ arrancarConStock(() => {
             <p class="como-pedir-nota">No se paga nada en la página: efectivo o transferencia cuando te llega.</p>`;
         return el;
     }
+
+    // 3b. "¿QUÉ TE GUSTA?": filtro de un toque por gusto (no por marca), con el botón para sumar ahí mismo.
+    //     Tocar el filtro activo (o "Todos") vuelve a mostrar todo.
+    document.querySelectorAll("[data-vidriera]").forEach(vid => {
+        const seccion = vid.closest("section") || vid.parentNode;
+        const todos = () => lineasVisibles().flatMap(([l, p]) => Object.keys(p.sabores).map(sabor => ({ l, p, sabor, x: p.sabores[sabor] })))
+            .filter(i => i.x.stock > 0);
+        if (!todos().length) return;
+        const top = (l, sabor) => (PREVENTA.masPedidos[l] || []).includes(sabor);
+        const precioMin = Math.min(...todos().map(i => i.p.precio));
+        const FILTROS = [
+            { id: "todos", txt: "Todos", f: () => true },
+            { id: "top", txt: "⭐ Más pedidos", f: i => top(i.l, i.sabor) },
+            ...Object.entries(FAMILIAS).map(([id, fam]) => ({ id, txt: `${fam.icono} ${fam.nombre}`, f: i => (i.x.fam || []).includes(id) })),
+            { id: "helado", txt: "❄️ Helado", f: i => !!i.x.frio },
+            { id: "dos", txt: "🔀 Dos en uno", f: i => i.l === "vmix" },
+            { id: "barato", txt: "💸 El más barato", f: i => i.p.precio === precioMin }
+        ].filter(fl => fl.id === "todos" || todos().some(fl.f));
+        let activo = "todos";
+
+        const caja = document.createElement("div");
+        caja.className = "buscador";
+        caja.innerHTML = `
+            <h2 class="sv-h2">¿Qué te gusta?</h2>
+            <div class="bus-chips" role="group" aria-label="Filtrar por sabor">
+                ${FILTROS.map(fl => `<button type="button" class="bus-chip" data-f="${fl.id}" aria-pressed="false">${fl.txt}</button>`).join("")}
+            </div>
+            <ul class="bus-lista"></ul>`;
+        (seccion.querySelector("h2") || vid).before(caja);
+        const lista = caja.querySelector(".bus-lista");
+
+        function pintar() {
+            const fl = FILTROS.find(x => x.id === activo) || FILTROS[0];
+            caja.querySelectorAll(".bus-chip").forEach(b => {
+                const on = b.dataset.f === activo;
+                b.classList.toggle("activo", on);
+                b.setAttribute("aria-pressed", String(on));
+            });
+            const items = todos().filter(fl.f)
+                .sort((a, b) => top(b.l, b.sabor) - top(a.l, a.sabor) || a.p.precio - b.p.precio);
+            lista.innerHTML = items.map(({ l, p, sabor, x }) => {
+                const q = enCarritoDe(l, sabor), e = etiquetaStock(x.stock, l, sabor), t = p.tarjeta || {};
+                return `
+                <li class="hoja-fila bus-fila" style="${estiloLinea(t)}">
+                    <img src="${imgMini(imagenDe(l, sabor))}" alt="" width="44" height="44" loading="lazy">
+                    <span class="hoja-sabor">
+                        <strong>${tituloSabor(l, sabor)}</strong>
+                        <span>${sabor}</span>
+                        <span class="bus-meta">${t.modelo || p.nombre} · ${formatoPesos(p.precio)}</span>
+                        <b class="bus-stock ${e.clase}">${e.texto}</b>
+                    </span>
+                    ${q === 0 ? `<button type="button" class="step-btn bus-mas" data-l="${l}" data-s="${escaparHTML(sabor)}" data-d="1" aria-label="Sumar ${escaparHTML(sabor)}">+</button>` : `
+                    <span class="stepper">
+                        <button type="button" class="step-btn" data-l="${l}" data-s="${escaparHTML(sabor)}" data-d="-1" aria-label="Restar ${escaparHTML(sabor)}">−</button>
+                        <span class="step-qty">${q}</span>
+                        <button type="button" class="step-btn" data-l="${l}" data-s="${escaparHTML(sabor)}" data-d="1" aria-label="Sumar ${escaparHTML(sabor)}" ${q >= x.stock ? "disabled" : ""}>+</button>
+                    </span>`}
+                </li>`;
+            }).join("");
+        }
+        caja.querySelector(".bus-chips").addEventListener("click", e => {
+            const b = e.target.closest(".bus-chip");
+            if (!b) return;
+            activo = b.dataset.f === activo ? "todos" : b.dataset.f; // tocar de nuevo = sacar el filtro
+            medir("filtro_sabor", { filtro: activo });
+            pintar();
+        });
+        lista.addEventListener("click", e => {
+            const b = e.target.closest(".step-btn");
+            if (b && !b.disabled) sumar(b.dataset.l, b.dataset.s, Number(b.dataset.d));
+        });
+        alCambiarCarrito.push(pintar);
+        pintar();
+    });
 
     // 4. FICHA DE PRODUCTO: GRILLA DE SABORES + CANTIDAD CON − / + + BARRA FIJA DE COMPRA
     function etiquetaStock(stock, linea, sabor) {
@@ -1338,9 +1426,9 @@ arrancarConStock(() => {
             const qty = enCarritoDe(linea, elegido);
             const total = unidadesTotales();
             barra.querySelector('.pb-img').src = imgMini(imagenDe(linea, elegido));
-            barra.querySelector('.pb-sabor').textContent = elegido;
+            barra.querySelector('.pb-sabor').textContent = tituloSabor(linea, elegido);
             barra.querySelector('.pb-sub').textContent = stock <= 0 ? 'Sin stock por ahora'
-                : qty > 0 ? `En tu ${palabraPedido}: ${qty}` : `${saborEs(linea, elegido)} · ${formatoPesos(datos.precio)}`;
+                : qty > 0 ? `En tu ${palabraPedido}: ${qty}` : `${elegido} · ${formatoPesos(datos.precio)}`;
             const btn = barra.querySelector('.pb-btn');
             btn.className = 'pb-btn' + (stock <= 0 ? ' pb-avisame' : qty > 0 ? ' pb-ver' : '');
             btn.innerHTML = stock <= 0 ? '<i class="fa-regular fa-bell"></i> Avisame'
@@ -1358,6 +1446,7 @@ arrancarConStock(() => {
             if (imgEl) { delete imgEl.dataset.respaldo; imgEl.src = img; imgEl.alt = `${datos.nombre} - ${sabor}`; }
             if (descEl) descEl.textContent = info.descripcion;
             if (descTitle) descTitle.textContent = `Perfil del sabor: ${sabor}`;
+            if (elegidoInfo) elegidoInfo.innerHTML = `<strong>${tituloSabor(linea, sabor)}:</strong> ${escaparHTML(info.descripcion || "")}`;
             const selectedTextEl = card.querySelector(".selected-text");
             if (selectedTextEl) {
                 selectedTextEl.innerHTML = `
@@ -1433,7 +1522,7 @@ arrancarConStock(() => {
         }
 
         // Grilla de sabores a la vista (reemplaza al desplegable en la ficha)
-        let grid = null, barra = null;
+        let grid = null, barra = null, elegidoInfo = null;
         const datosBox = card.querySelector('.pdp-datos');
         if (customDropdown && datosBox) {
             const wrap = customDropdown.closest('.flavor-selector-wrapper');
@@ -1455,8 +1544,8 @@ arrancarConStock(() => {
                 ch.innerHTML = `
                     <img src="${imgMini(imagenDe(linea, sabor))}" alt="" width="40" height="40" loading="lazy">
                     <span class="sabor-chip-txt">
-                        <span class="sabor-chip-nombre">${sabor}</span>
-                        <span class="sabor-chip-es">${saborEs(linea, sabor)}</span>
+                        <span class="sabor-chip-nombre">${tituloSabor(linea, sabor)}</span>
+                        <span class="sabor-chip-es">${sabor}</span>
                         <span class="sabor-chip-stock ${e.clase}">${st <= 0 ? (MODO_PREVENTA && PREVENTA.cupos[linea] ? 'Sin cupos' : 'Agotado') : e.texto}</span>
                     </span>
                     <span class="sabor-chip-qty" hidden></span>`;
@@ -1467,6 +1556,9 @@ arrancarConStock(() => {
                 grid.appendChild(ch);
             });
             customDropdown.after(grid);
+            elegidoInfo = document.createElement('p');
+            elegidoInfo.className = 'sabor-elegido';
+            grid.after(elegidoInfo);
             if (stockInfo) stockInfo.hidden = true; // el stock ya se ve en cada sabor
 
             // Orden: sabores → botón → sumá otro modelo → cómo es el pedido
