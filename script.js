@@ -166,7 +166,7 @@ const productos = {
             "Strawberry Blend":           { stock: 0, es: "Mix de frutillas", fam: ["frutilla"], descripcion: "Frutilla dulce de punta a punta, tipo golosina." },
             "Strawberry Raspberry Frost": { stock: 0, es: "Frutilla y frambuesa helada", fam: ["frutilla", "berries"], frio: true, descripcion: "Frutos rojos dulces con un final helado." },
             "Grape Twist":                { stock: 0, es: "Uva", fam: ["uva"], descripcion: "Uva dulce tipo chicle, con un toque ácido." },
-            "Tropical Baja":              { stock: 0, es: "Tropical (mango y ananá)", fam: ["tropical"], descripcion: "Ponche tropical de mango, ananá y maracuyá, con un toque cítrico y un fresco suave." },
+            "Tropical Baja":              { stock: 0, es: "Mezcla tropical", fam: ["tropical"], descripcion: "Mezcla de frutas tropicales (tipo mango, ananá o maracuyá), con un toque cítrico y un fresco suave." },
             "Watermelon Peach":           { stock: 0, es: "Sandía y durazno", fam: ["sandia"], descripcion: "Sandía fresca con durazno maduro." },
             "Triple Berry":               { stock: 0, es: "Frutos rojos", fam: ["berries"], descripcion: "Mix de frutos rojos dulce e intenso." }
         }
