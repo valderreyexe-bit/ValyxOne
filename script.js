@@ -37,7 +37,7 @@ const MODO_PREVENTA = true;
 const PREVENTA = {
     llega: "jueves 17 o viernes 18",
     llegaCorto: "jue 17 / vie 18",
-    sena: 40,                 // % del total que se seña ahora por transferencia
+    sena: 50,                 // % del total que se seña ahora por transferencia
     descuentoPar: 1990,       // cada 2 vapers, mezclando modelos (2 BC Pro = $53.990)
     desde: Date.parse("2026-12-11T00:00:00-03:00"), // cuenta las señas cargadas desde el pedido 192180
     precioLista: { bcpro: 29990, vmix: 36990 },
