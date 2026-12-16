@@ -38,7 +38,7 @@ const PREVENTA = {
     llega: "jueves 17 o viernes 18",
     llegaCorto: "jue 17 / vie 18",
     sena: 50,                 // % del total que se seña ahora por transferencia
-    descuentoPar: 1990,       // cada 2 vapers, mezclando modelos (2 BC Pro = $53.990)
+    descuentoPar: 1990,       // cada 2 vapers, mezclando modelos (2 BC Pro = $55.990)
     desde: Date.parse("2026-12-11T00:00:00-03:00"), // cuenta las señas cargadas desde el pedido 192180
     precioLista: { bcpro: 29990, vmix: 36990 },
     // Urgencia con datos reales de tus ventas (tanda anterior: llegó el 18/11, BC Pro y V-Mix agotados el 24/11)
@@ -46,7 +46,7 @@ const PREVENTA = {
     masPedidos: { bcpro: ["Strawberry Kiwi", "Blue Razz Ice"] }, // los más vendidos de la tanda anterior
     mostrarReservadosDesde: 3, // "Ya se reservaron N" aparece solo cuando hay al menos 3 señas cargadas
     mostrarQuedanHasta: 3,     // el número exacto se muestra solo cuando quedan pocas; antes dice "Stock limitado"
-    precio:      { bcpro: 27990, vmix: 34990 },
+    precio:      { bcpro: 28990, vmix: 35990 },    // $1.000 menos que la lista
     // Lo que trae el pedido 192180 (58 u.): no se puede reservar ni uno más
     cupos: {
         bcpro: {
