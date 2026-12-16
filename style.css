@@ -1290,3 +1290,18 @@ body.no-scroll .pdp-barra, body.popup-active .pdp-barra, body.cart-open .pdp-bar
 .cart-sena-desglose div { display: flex; justify-content: space-between; gap: 8px; }
 .cart-sena-desglose strong { color: #1C1C1E; font-variant-numeric: tabular-nums; }
 .cart-sena-desglose div:first-child strong { font-size: 1.05rem; }
+.pv-urgencia { margin: 12px 0; padding: 12px 14px; border-radius: 14px; background: #1C1C1E; color: #FFF; }
+.pv-urgencia p { margin: 0; }
+.pv-u-titulo { font-weight: 700; font-size: 0.98rem; }
+.pv-u-sub { margin-top: 3px !important; font-size: 0.88rem; color: #D1D1D6; }
+.pv-u-sub strong { color: #FFF; }
+.pv-u-res { margin-top: 8px !important; font-size: 0.88rem; color: #FFD60A; }
+.pv-u-res strong { color: #FFD60A; }
+.pv-u-barra { height: 6px; margin-top: 6px; border-radius: 6px; background: rgba(255,255,255,0.18); overflow: hidden; }
+.pv-u-barra span { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, #FF9500, #FF3B30); }
+.sv-section > .pv-urgencia { margin: 0 0 16px; }
+.flavor-stock.st-top, .sabor-chip-stock.st-top { color: #B25000; }
+.cart-total-lista { text-align: right; font-size: 0.82rem; color: #8E8E93; margin-top: -2px; }
+.pv-urgencia-ficha { padding: 10px 12px; }
+.pv-urgencia-ficha .pv-u-titulo { font-size: 0.9rem; }
+.pv-urgencia-ficha .pv-u-res { margin-top: 4px !important; }

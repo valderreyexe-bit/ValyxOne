@@ -41,6 +41,10 @@ const PREVENTA = {
     descuentoPar: 1990,       // cada 2 vapers, mezclando modelos (2 BC Pro = $53.990)
     desde: Date.parse("2026-12-11T00:00:00-03:00"), // cuenta las señas cargadas desde el pedido 192180
     precioLista: { bcpro: 29990, vmix: 36990 },
+    // Urgencia con datos reales de tus ventas (tanda anterior: llegó el 18/11, BC Pro y V-Mix agotados el 24/11)
+    tandaAnterior: "La tanda anterior se agotó en una semana",
+    masPedidos: { bcpro: ["Strawberry Kiwi", "Blue Razz Ice"] }, // los más vendidos de la tanda anterior
+    mostrarReservadosDesde: 3, // "Ya se reservaron N de 58" aparece solo cuando hay al menos 3 señas cargadas
     precio:      { bcpro: 27990, vmix: 34990 },
     // Lo que trae el pedido 192180 (58 u.): no se puede reservar ni uno más
     cupos: {
@@ -390,6 +394,30 @@ arrancarConStock(() => {
         const heroStatus = document.getElementById("hero-stock-status");
         if (heroStatus) heroStatus.innerHTML = `<span class="pulse-dot" style="background:#FF9500; box-shadow:0 0 8px #FF9500;"></span> Preventa · llega ${PREVENTA.llegaCorto}`;
         document.querySelectorAll(".reposicion-notice").forEach(el => { el.hidden = true; });
+        // Cartel de urgencia: todo sale de datos reales (cupos del pedido, señas del panel y ventas anteriores)
+        const crearUrgencia = linea => {
+            const lineas = linea ? [linea] : Object.keys(PREVENTA.cupos);
+            let total = 0, libres = 0;
+            lineas.forEach(l => Object.values(productos[l].sabores).forEach(x => { total += x.cupo || 0; libres += x.stock; }));
+            const reservados = total - libres;
+            const p = linea && productos[linea];
+            const el = document.createElement("div");
+            el.className = "pv-urgencia" + (linea ? " pv-urgencia-ficha" : "");
+            const vmix = Object.values(PREVENTA.cupos.vmix || {}).reduce((a, b) => a + b, 0);
+            const cuenta = reservados >= PREVENTA.mostrarReservadosDesde
+                ? `<p class="pv-u-res"><strong>Ya se reservaron ${reservados} de ${total}</strong></p><div class="pv-u-barra"><span style="width:${Math.round(reservados / total * 100)}%"></span></div>`
+                : `<p class="pv-u-res">Vienen solo <strong>${total}</strong>${!linea && vmix ? ` · V-Mix: solo <strong>${vmix}</strong>` : ""}</p>`;
+            el.innerHTML = `
+                <p class="pv-u-titulo">🔥 ${PREVENTA.tandaAnterior}</p>
+                ${p ? "" : `<p class="pv-u-sub">Reservá a precio de preventa: cuando llegue vuelve a precio de lista.</p>`}
+                ${cuenta}`;
+            return el;
+        };
+        document.querySelectorAll("[data-vidriera]").forEach(v => v.before(crearUrgencia()));
+        document.querySelectorAll("[data-product]").forEach(card => {
+            const l = card.dataset.product, ancla = card.querySelector(".pdp-sena");
+            if (PREVENTA.cupos[l] && ancla) ancla.after(crearUrgencia(l));
+        });
         // Los 3 pasos de la portada (inicio y localidades)
         document.querySelectorAll(".sv-flujo").forEach(el => {
             el.setAttribute("aria-label", "Cómo es la preventa");
@@ -832,7 +860,9 @@ arrancarConStock(() => {
         const totalFinal = lineas.reduce((s, l) => s + l.total, 0) - ahorro;
         const falta1 = unidades % 2 === 1;
         const sena = MODO_PREVENTA ? senaDe(totalFinal) : 0;
-        return { lineas, totalFinal, ahorro, pares, falta1, sena, saldo: totalFinal - sena };
+        // Lo mismo a precio de lista (con la promo de siempre), para mostrar el beneficio de la preventa
+        const totalLista = carrito.reduce((s, i) => s + i.cantidad * (productos[i.linea].precioLista || productos[i.linea].precio), 0) - pares * DESCUENTO_POR_PAR;
+        return { lineas, totalFinal, ahorro, pares, falta1, sena, saldo: totalFinal - sena, totalLista };
     }
 
     // ---- Barra fija inferior con el total ----
@@ -957,7 +987,7 @@ arrancarConStock(() => {
     function renderizarCarrito() {
         guardarCarritoEnMemoria();
         const totalItems = unidadesTotales();
-        const { lineas, totalFinal, ahorro, sena, saldo } = calcularTotales();
+        const { lineas, totalFinal, ahorro, sena, saldo, totalLista } = calcularTotales();
         const vacio = carrito.length === 0;
 
         if (cartBadge) {
@@ -974,6 +1004,7 @@ arrancarConStock(() => {
             cartTotalRow.hidden = vacio;
             cartTotalRow.innerHTML = vacio ? '' : `
                 <div class="cart-total-linea"><span>Total${MODO_PREVENTA ? ' preventa' : ''} (${totalItems} ${totalItems === 1 ? 'unidad' : 'unidades'})</span><strong>${formatoPesos(totalFinal)}</strong></div>
+                ${MODO_PREVENTA && totalLista > totalFinal ? `<div class="cart-total-lista">A precio de lista: <s>${formatoPesos(totalLista)}</s></div>` : ''}
                 ${MODO_PREVENTA ? `
                 <div class="cart-sena-desglose">
                     <div><span>Señás ahora (${PREVENTA.sena}%)</span><strong>${formatoPesos(sena)}</strong></div>
@@ -1179,6 +1210,7 @@ arrancarConStock(() => {
             if (stock <= 0) return { texto: "Sin cupos", clase: "st-out" };
             if (stock === 1) return { texto: "¡Último cupo!", clase: "st-low" };
             if (cupo && stock < cupo) return { texto: `Quedan ${stock} de ${cupo}`, clase: stock <= 3 ? "st-low" : "st-ok" };
+            if ((PREVENTA.masPedidos[linea] || []).includes(sabor)) return { texto: "⭐ Más pedido", clase: "st-top" };
             return { texto: `${stock} cupos`, clase: stock <= 3 ? "st-low" : "st-ok" };
         }
         if (stock <= 0) return { texto: "Sin stock", clase: "st-out" };
