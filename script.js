@@ -44,7 +44,7 @@ const PREVENTA = {
     // Urgencia con datos reales de tus ventas (tanda anterior: llegó el 18/11, BC Pro y V-Mix agotados el 24/11)
     tandaAnterior: "La tanda anterior se agotó en una semana",
     masPedidos: { bcpro: ["Strawberry Kiwi", "Blue Razz Ice"] }, // los más vendidos de la tanda anterior
-    mostrarQuedanHasta: 3,     // el número exacto se muestra solo cuando quedan pocas; antes dice "Stock limitado"
+    mostrarQuedanHasta: 3,     // (preventa y venta normal) el número se muestra solo cuando quedan 3 o menos; antes dice "Stock limitado"
     precio:      { bcpro: 28990, vmix: 35990 },    // $1.000 menos que la lista
     // Lo que trae el pedido 192180 (58 u.): no se puede reservar ni uno más
     cupos: {
@@ -557,8 +557,8 @@ arrancarConStock(() => {
             let detalle, claseDetalle = "";
             if (stock <= 0) { detalle = "Sin stock por ahora"; claseDetalle = "agotado"; }
             else if (p.urgencia) { detalle = "🔥 ¡Últimas unidades!"; claseDetalle = "pocas"; }
-            else if (stock <= 5) { detalle = `${conStock} ${conStock === 1 ? "sabor" : "sabores"} · últimas ${stock} unidades`; claseDetalle = "pocas"; }
-            else detalle = `${conStock} sabores · quedan ${stock}`;
+            else if (stock <= PREVENTA.mostrarQuedanHasta) { detalle = `${conStock} ${conStock === 1 ? "sabor" : "sabores"} · últimas ${stock} unidades`; claseDetalle = "pocas"; }
+            else detalle = `${conStock} ${conStock === 1 ? "sabor" : "sabores"} · stock limitado`;
             const promo = p.promoPar && stock > 0
                 ? `<span class="ios-chip" style="--c:${color}">2 x ${formatoPesos(p.promoPar)}</span>` : "";
             return `
@@ -588,7 +588,7 @@ arrancarConStock(() => {
             let estado, clase = "";
             if (stock <= 0) { estado = "Sin stock por ahora"; clase = "agotado"; }
             else if (p.urgencia) { estado = "🔥 ¡Últimas unidades!"; clase = "pocas"; }
-            else if (stock <= 5) { estado = `Últimas ${stock} unidades`; clase = "pocas"; }
+            else if (stock <= PREVENTA.mostrarQuedanHasta) { estado = `Últimas ${stock} unidades`; clase = "pocas"; }
             else estado = `${conStock} sabores disponibles`;
             const promo = p.promoPar && stock > 0 ? `<span class="vit-promo">Llevando 2: ${formatoPesos(p.promoPar)}</span>` : "";
             // Colores derivados calculados acá (color-mix no anda en celulares viejos)
@@ -641,7 +641,7 @@ arrancarConStock(() => {
         if (!lineas.length) { if (seccion) seccion.hidden = true; return; }
         cont.innerHTML = lineas.map(({ id, p, stock }) => {
             const t = p.tarjeta || {};
-            const estado = p.urgencia ? "🔥 Últimas unidades" : stock <= 5 ? `Últimas ${stock} unidades` : `${Object.values(p.sabores).filter(x => x.stock > 0).length} sabores`;
+            const estado = p.urgencia ? "🔥 Últimas unidades" : stock <= PREVENTA.mostrarQuedanHasta ? `Últimas ${stock} unidades` : `${Object.values(p.sabores).filter(x => x.stock > 0).length} sabores`;
             return `
             <div class="vit vit-cross" style="${estiloLinea(t)}">
                 <a href="${p.pagina}" class="vit-link" aria-label="Ver ${p.nombre}"></a>
@@ -1340,8 +1340,10 @@ arrancarConStock(() => {
         }
         if (stock <= 0) return { texto: "Sin stock", clase: "st-out" };
         if (linea && productos[linea] && productos[linea].urgencia) return { texto: "🔥 ¡ÚLTIMAS UNIDADES!", clase: "st-ultimas" };
-        if (stock === 1) return { texto: "Última unidad", clase: "st-low" };
-        return { texto: `Quedan ${stock}`, clase: "st-ok" };
+        if (stock === 1) return { texto: "¡Última unidad!", clase: "st-low" };
+        if (stock <= PREVENTA.mostrarQuedanHasta) return { texto: `¡Quedan ${stock}!`, clase: "st-low" };
+        if ((PREVENTA.masPedidos[linea] || []).includes(sabor)) return { texto: "⭐ Más pedido", clase: "st-top" };
+        return { texto: "Stock limitado", clase: "st-ok" };
     }
 
     document.querySelectorAll(".product").forEach(card => {
