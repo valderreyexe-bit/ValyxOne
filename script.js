@@ -44,7 +44,6 @@ const PREVENTA = {
     // Urgencia con datos reales de tus ventas (tanda anterior: llegó el 18/11, BC Pro y V-Mix agotados el 24/11)
     tandaAnterior: "La tanda anterior se agotó en una semana",
     masPedidos: { bcpro: ["Strawberry Kiwi", "Blue Razz Ice"] }, // los más vendidos de la tanda anterior
-    mostrarReservadosDesde: 3, // "Ya se reservaron N" aparece solo cuando hay al menos 3 señas cargadas
     mostrarQuedanHasta: 3,     // el número exacto se muestra solo cuando quedan pocas; antes dice "Stock limitado"
     precio:      { bcpro: 28990, vmix: 35990 },    // $1.000 menos que la lista
     // Lo que trae el pedido 192180 (58 u.): no se puede reservar ni uno más
@@ -440,9 +439,8 @@ arrancarConStock(() => {
             const pocas = (linea ? [linea] : Object.keys(PREVENTA.cupos)).filter(l => libresDe(l) > 0 && libresDe(l) <= 6)
                 .map(l => `${linea ? "Quedan" : (productos[l].tarjeta?.modelo || productos[l].nombre).replace(/ \d+K$/, "") + ": quedan"} <strong>${libresDe(l)}</strong>`);
             const linea1 = ["Stock limitado", ...pocas].join(" · ");
-            const cuenta = reservados >= PREVENTA.mostrarReservadosDesde
-                ? `<p class="pv-u-res"><strong>Ya se reservaron ${reservados}</strong> · ${linea1}</p><div class="pv-u-barra"><span style="width:${Math.round(reservados / total * 100)}%"></span></div>`
-                : `<p class="pv-u-res">${linea1}</p>`;
+            // No se muestra cuánta gente reservó: solo stock limitado y, si quedan pocas, cuántas quedan
+            const cuenta = `<p class="pv-u-res">${linea1}</p>`;
             el.innerHTML = `
                 <p class="pv-u-titulo">🔥 ${PREVENTA.tandaAnterior}</p>
                 ${p ? "" : `<p class="pv-u-sub">Reservá a precio de preventa: cuando llegue vuelve a precio de lista.</p>`}
