@@ -33,7 +33,7 @@ const DESCUENTO_POR_PAR = 1600;
    Los cupos bajan solos cuando cargás una preventa en el panel
    (Pedidos → Preventa). Elegí el modelo y el sabor igual que acá.
    ===================================================================== */
-const MODO_PREVENTA = true;
+const MODO_PREVENTA = false;
 const PREVENTA = {
     llega: "jueves 17 o viernes 18",
     llegaCorto: "jue 17 / vie 18",
@@ -308,6 +308,16 @@ function arrancarConStock(fn) {
     const go = () => {
         if (listo) return; listo = true; paginaArrancada = true;
         if (MODO_PREVENTA) aplicarPreventa(filasPreventa);
+        else {
+            // Venta normal: los sabores viejos que ya no se traen y están en 0 no se muestran
+            Object.entries(PREVENTA.cupos).forEach(([l, cupos]) => {
+                const p = productos[l];
+                if (!p) return;
+                Object.keys(p.sabores).forEach(sabor => {
+                    if (!(sabor in cupos) && p.sabores[sabor].stock <= 0) delete p.sabores[sabor];
+                });
+            });
+        }
         Object.values(productos).forEach(p => { if (p.retirado) p.oculto = true; });
         // Precio fijo escrito en la página de cada producto: se pone el del panel
         document.querySelectorAll("[data-product] .pdp-precio").forEach(el => {
