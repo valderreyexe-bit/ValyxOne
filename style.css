@@ -1408,3 +1408,72 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 
 /* Carrito/menú abiertos: la página de atrás queda fija donde estaba (la posición la guarda script.js) */
 body.no-scroll { height: auto !important; }
+
+/* =====================================================================
+   ESTÉTICA v1 (dic 2026): portada, fotos de entregas y ficha de sabores.
+   Solo cambia cómo se ve. La compra funciona igual que siempre.
+   ===================================================================== */
+/* ---------- PORTADA: panel azul profundo con los equipos a la vista ---------- */
+body .sv-hero { margin: 0 -20px; padding: 112px 22px 0; border-radius: 0 0 38px 38px; color: #FFFFFF; overflow: visible;
+    background: radial-gradient(90% 60% at 100% 0%, rgba(64, 132, 255, 0.85) 0%, rgba(64, 132, 255, 0) 60%), radial-gradient(70% 50% at 0% 100%, rgba(120, 70, 255, 0.45) 0%, rgba(120, 70, 255, 0) 65%), linear-gradient(168deg, #0B2A7A 0%, #081A4F 48%, #050D2B 100%); }
+body .sv-hero .sv-blobs { display: none; }
+body .sv-hero .sv-hero-title { color: #FFFFFF; font-weight: 800; }
+body .sv-hero .sv-rota-txt { background: linear-gradient(90deg, #8FE3FF, #FFFFFF 70%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+body .sv-hero .sv-hero-sub { color: rgba(255, 255, 255, 0.74); }
+body .sv-hero .sv-pill { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.22); color: #FFFFFF; box-shadow: none; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+body .sv-hero .sv-btn-primario { background: #FFFFFF; color: #0B2A7A; font-weight: 700; min-height: 52px; padding: 0 28px; box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.6); }
+body .sv-hero .sv-btn-primario:hover { background: #EAF1FF; }
+body .sv-hero .sv-flujo { color: rgba(255, 255, 255, 0.9); }
+body .sv-hero .sv-flujo span { background: rgba(255, 255, 255, 0.18); }
+body .sv-hero .sv-flujo span.wa { background: #25D366; }
+body .sv-hero .sv-hero-prueba { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.2); color: #FFFFFF; box-shadow: none; }
+body .sv-hero .sv-hero-prueba > i { color: rgba(255, 255, 255, 0.7); }
+body .sv-hero .sv-hero-caras img { border-color: #0B2A7A; }
+body .sv-hero .sv-hero-img { display: flex !important; justify-content: center; margin: 14px 0 -64px; position: relative; z-index: 1; }
+body .sv-hero .sv-hero-img img { width: 84%; max-width: 340px; filter: drop-shadow(0 26px 34px rgba(2, 8, 30, 0.55)); }
+body .sv-hero { margin-bottom: 92px; }
+@media (min-width: 992px) {
+    body .sv-hero { margin: 12px 0 0; padding: 120px 48px 44px; border-radius: 40px; }
+    body .sv-hero .sv-hero-img { margin: 0; }
+    body .sv-hero .sv-hero-img img { width: 100%; max-width: 460px; }
+}
+
+/* ---------- ENTREGAS: bloque oscuro, fotos grandes y prolijas ---------- */
+body [data-entregas-seccion] { margin-left: -20px; margin-right: -20px; padding: 34px 20px 28px; border-radius: 34px; background: linear-gradient(180deg, #0C1220 0%, #070B14 100%); }
+body [data-entregas-seccion] .sv-h2 { color: #FFFFFF; }
+body [data-entregas-seccion] .sv-h2 .gris, body [data-entregas-seccion] .sv-h2 > span:last-child:not(:first-child) { color: rgba(255, 255, 255, 0.55); }
+body [data-entregas-seccion] .historias { gap: 12px; margin: 0 -20px; padding: 2px 20px 4px; }
+body [data-entregas-seccion] .historia { width: 156px; margin: 0; border-radius: 22px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1); background: #1A2030; }
+body [data-entregas-seccion] .historia-etiqueta { left: 8px; right: auto; bottom: 8px; max-width: calc(100% - 16px); padding: 6px 10px 6px 8px; border-radius: 30px; background: rgba(8, 12, 22, 0.62); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size: 0.76rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body [data-entregas-seccion] .historia-etiqueta::before { content: "\f3c5"; font-family: "Font Awesome 6 Free"; font-weight: 900; font-size: 0.68rem; margin-right: 5px; color: #6FB1FF; }
+@media (min-width: 992px) {
+    body [data-entregas-seccion] { margin-left: 0; margin-right: 0; padding: 44px 40px 36px; }
+    body [data-entregas-seccion] .historias { margin: 0 -40px; padding: 2px 40px 4px; }
+    body [data-entregas-seccion] .historia { width: 176px; }
+}
+
+/* ---------- FICHA: foto con presencia y sabores limpios ---------- */
+body .pdp .pdp-foto { aspect-ratio: 1 / 0.88; border-radius: 34px; background: radial-gradient(60% 55% at 50% 42%, #FFFFFF 0%, var(--c-tint) 55%, var(--c-soft) 130%); }
+body .pdp .pdp-foto::after { content: ""; position: absolute; left: 22%; right: 22%; bottom: 9%; height: 22px; border-radius: 50%; background: var(--c-sombra); filter: blur(18px); opacity: 0.55; }
+body .pdp .pdp-foto img { width: 88%; max-width: 420px; position: relative; z-index: 1; }
+body .pdp .pdp-etiqueta { background: var(--c-osc); color: #FFFFFF; font-weight: 700; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: 0 8px 18px -8px var(--c-sombra); }
+body .pdp .pdp-titulo { font-weight: 800; }
+body .pdp .pdp-precio { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.03em; }
+body .pdp .pdp-promo { padding: 7px 14px; font-size: 0.9rem; }
+body .pdp .sabor-grid { gap: 8px; }
+body .pdp .sabor-chip { min-height: 66px; padding: 12px 14px; border-radius: 18px; border: 1.5px solid #E4E7EE; box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04); }
+body .pdp .sabor-chip img { display: none; }
+body .pdp .sabor-chip-txt { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; row-gap: 1px; align-items: center; width: 100%; }
+body .pdp .sabor-chip-nombre { grid-column: 1; font-size: 1rem; font-weight: 700; }
+body .pdp .sabor-chip-es { grid-column: 1; font-size: 0.78rem; }
+body .pdp .sabor-chip-stock { grid-column: 2; grid-row: 1 / span 2; padding: 6px 10px !important; border-radius: 30px; background: #E6F6EE !important; font-size: 0.74rem; white-space: nowrap; margin-top: 0; }
+body .pdp .sabor-chip-stock.st-low { background: #FFEBDD !important; }
+body .pdp .sabor-chip-stock.st-top { background: #FFF3CC !important; color: #7A5200; }
+body .pdp .sabor-chip-stock.st-out { background: #ECEEF2 !important; }
+body .pdp .sabor-chip.activo { border-color: var(--primary-blue); background: #F2F6FF; box-shadow: 0 0 0 3px rgba(0, 82, 255, 0.14); }
+body .pdp .sabor-chip.agotado { background: #F6F7F9; border-style: dashed; box-shadow: none; }
+@media (min-width: 992px) {
+    body .pdp .sabor-chip-txt { grid-template-columns: minmax(0, 1fr); }
+    body .pdp .sabor-chip-stock { grid-column: 1; grid-row: auto; justify-self: start; margin-top: 5px; }
+}
+body .pdp .sabor-chip-stock.st-ultimas { background: linear-gradient(90deg, #FF3B30, #FF9500) !important; color: #FFFFFF; }
