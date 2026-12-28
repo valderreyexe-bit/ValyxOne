@@ -1,4 +1,4 @@
-const CACHE_NAME = 'santavape-live-v8';
+const CACHE_NAME = 'santavape-live-v9';
 // Con señal muy floja no se espera para siempre: pasado este tiempo se usa la copia guardada (si hay)
 const ESPERA_MS = 4000;
 

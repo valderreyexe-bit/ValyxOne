@@ -32,7 +32,7 @@
       event_id: id(),
       timestamp: Date.now() / 1000,
       platform: "javascript",
-      level: tipo === "recurso" ? "warning" : "error",
+      level: tipo === "recurso" || tipo === "aviso" ? "warning" : "error",
       environment: "produccion",
       release: "santavape@" + (document.querySelector('script[src*="script.js"]') || { src: "" }).src.replace(/.*v=/, "v"),
       request: { url: location.origin + location.pathname, headers: { "User-Agent": navigator.userAgent } },

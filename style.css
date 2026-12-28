@@ -1388,3 +1388,23 @@ html.sv-cargando #hero-stock-status, html.sv-sin-panel #hero-stock-status { visi
     .sabor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .sabor-chip-nombre, .sabor-chip-es { display: block !important; -webkit-line-clamp: unset !important; overflow: visible; white-space: normal; }
 }
+
+/* =====================================================================
+   IPHONE (Safari)
+   ===================================================================== */
+/* 100vh en iPhone mide más que la pantalla visible (queda parte tapada por la barra de Safari) */
+@supports (height: 100dvh) {
+    @media (max-width: 991px) { .nav { height: 100dvh; } }
+}
+/* Con muesca y barra de inicio: nada queda debajo en horizontal */
+@supports (padding: env(safe-area-inset-left)) {
+    body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+}
+/* Sin el recuadro gris al tocar ni el menú de "copiar" al mantener apretado un botón */
+a, button { -webkit-tap-highlight-color: transparent; }
+button, .vit, .sabor-chip, .bus-chip, .loc-chip { -webkit-touch-callout: none; }
+/* Safari agranda solo algunos textos al girar el teléfono */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+/* Carrito/menú abiertos: la página de atrás queda fija donde estaba (la posición la guarda script.js) */
+body.no-scroll { height: auto !important; }

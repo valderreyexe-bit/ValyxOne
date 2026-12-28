@@ -1,7 +1,28 @@
 console.log("Santa Vape cargado correctamente.");
+// Aviso propio a Sentry (errores.js). No rompe si no cargó. Sin datos personales.
+const avisar = (mensaje, extra) => { try { if (typeof window.svError === "function") window.svError("aviso", mensaje, extra || {}); } catch (e) {} };
 if ('serviceWorker' in navigator) {
+    // Si entra una versión nueva del sitio mientras la página está abierta, se recarga sola una vez
+    // (solo si ya había una versión anterior controlando: en la primera visita no hace nada).
+    const habiaVersion = !!navigator.serviceWorker.controller;
+    let recargado = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!habiaVersion || recargado) return;
+        recargado = true;
+        const probar = () => {
+            if (/\b(no-scroll|cart-open|hoja-open|historia-open|datos-open)\b/.test(document.body.className)) return setTimeout(probar, 1500);
+            location.reload();
+        };
+        probar();
+    });
     window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(err => {
+        // updateViaCache "none": el celular siempre pregunta por el sw.js nuevo, sin usar una copia guardada
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => {
+            const buscar = () => { try { reg.update().catch(() => {}); } catch (e) {} };
+            buscar();
+            // Pestaña que quedó abierta: al volver a mirarla, busca versión nueva
+            document.addEventListener('visibilitychange', () => { if (!document.hidden) buscar(); });
+        }).catch(err => {
             console.log('Error al registrar Service Worker: ', err);
         });
     });
@@ -366,6 +387,7 @@ function ponerAlDia() {
     const ocupado = () => document.hidden
         || /\b(no-scroll|cart-open|hoja-open|historia-open|datos-open)\b/.test(document.body.className);
     let vueltas = 0;
+    avisar("Stock: la página se puso al día sola");
     const probar = () => {
         if (ocupado()) { if (++vueltas < 80) setTimeout(probar, 1500); return; }
         try { sessionStorage.setItem("sv_recarga", String(Date.now())); sessionStorage.setItem("sv_scroll", String(window.scrollY || 0)); } catch (e) {}
@@ -447,6 +469,17 @@ function arrancarConStock(fn) {
         return true;
     };
 
+    // Pestaña que quedó abierta o página recuperada con "atrás" (iPhone la guarda tal cual):
+    // al volver a mirarla se vuelve a consultar el stock, como mucho una vez por minuto.
+    let ultimaRevision = Date.now();
+    const revisar = forzar => {
+        if (!listo || MODO_PREVENTA || (!forzar && Date.now() - ultimaRevision < STOCK_FRESCO_MS)) return;
+        ultimaRevision = Date.now();
+        pedirPanel().then(f => { if (f) { guardarCopia(f); llego(f); } });
+    };
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) revisar(false); });
+    window.addEventListener("pageshow", e => { if (e.persisted) revisar(true); });
+
     const copia = leerCopia();
     // 1) Lo vio hace menos de un minuto (viene de otra página del sitio): al instante
     if (copia && Date.now() - copia.t < STOCK_FRESCO_MS) {
@@ -462,12 +495,35 @@ function arrancarConStock(fn) {
     }
     conseguirStock([6000, 6000, 8000], f => llego(f)).then(filas => {
         if (filas) return llego(filas);
+        avisar("Stock: el panel no respondió", { con_copia: !!copia, en_linea: navigator.onLine !== false, conexion: (navigator.connection && navigator.connection.effectiveType) || "?" });
         // 3) El panel no respondió: lo último que vio, o el aviso con "Reintentar"
         if (MODO_PREVENTA || copia) arrancar(copia ? copia.filas : null, false);
         else if (!listo) dom.then(() => { if (!listo && !encaminado) mostrarSinPanel(() => pedirPanel().then(f => { if (f) { guardarCopia(f); llego(f); } return !!f; })); });
         insistir().then(llego);
     });
 }
+
+// Al abrir el carrito o el menú la página de atrás queda quieta SIN perder el lugar:
+// al cerrar, el cliente sigue donde estaba (antes volvía arriba de todo).
+let acomodarTraba = () => {};
+(function () {
+    let y = 0, trabado = false;
+    const ver = () => {
+        const b = document.body, traba = b.classList.contains("no-scroll");
+        if (traba && !trabado) {
+            trabado = true; y = window.scrollY || 0;
+            b.style.position = "fixed"; b.style.top = -y + "px"; b.style.left = "0"; b.style.right = "0"; b.style.width = "100%";
+        } else if (!traba && trabado) {
+            trabado = false;
+            b.style.position = ""; b.style.top = ""; b.style.left = ""; b.style.right = ""; b.style.width = "";
+            const raiz = document.documentElement, antes = raiz.style.scrollBehavior;
+            raiz.style.scrollBehavior = "auto"; window.scrollTo(0, y); raiz.style.scrollBehavior = antes;
+        }
+    };
+    acomodarTraba = ver; // se llama en el momento, así un salto a otra sección (menú, promo) queda después y no se pisa
+    const iniciar = () => { try { new MutationObserver(ver).observe(document.body, { attributes: true, attributeFilter: ["class"] }); } catch (e) {} };
+    if (document.body) iniciar(); else document.addEventListener("DOMContentLoaded", iniciar);
+})();
 
 // Abre WhatsApp. En los navegadores internos (Instagram, Facebook, TikTok…) las pestañas nuevas
 // suelen no abrirse: ahí se va en la misma. Devuelve true si se abrió una pestaña aparte.
@@ -1009,7 +1065,7 @@ arrancarConStock(() => {
         if (!cartSidebar) return;
         cartSidebar.classList.toggle('active', abrir);
         if (cartOverlay) cartOverlay.classList.toggle('active', abrir);
-        document.body.classList.toggle('no-scroll', abrir);
+        document.body.classList.toggle('no-scroll', abrir); acomodarTraba();
         document.body.classList.toggle('cart-open', abrir);
         if (abrir && cartItemsContainer) cartItemsContainer.scrollTop = 0;
     }
@@ -1344,7 +1400,7 @@ arrancarConStock(() => {
         window.addEventListener('blur', vaciar);
         setTimeout(soltar, 20000);
         // Si la pestaña "se abrió" pero seguimos acá, se va en la misma
-        if (abrirWhatsApp(url)) setTimeout(() => { if (!vaciado && !document.hidden && document.hasFocus()) location.href = url; }, 3000);
+        if (abrirWhatsApp(url)) setTimeout(() => { if (!vaciado && !document.hidden && document.hasFocus()) { avisar("WhatsApp: la pestaña nueva no se abrió, se fue en la misma"); location.href = url; } }, 3000);
     }
 
     if (whatsappCheckoutBtn) {
@@ -1846,7 +1902,7 @@ arrancarConStock(() => {
             const menuAbierto = menuToggle.classList.toggle('active');
             menuToggle.setAttribute('aria-expanded', String(menuAbierto));
             nav.classList.toggle('active');
-            document.body.classList.toggle('no-scroll');
+            document.body.classList.toggle('no-scroll'); acomodarTraba();
             mostrarWhatsappFlotante(!menuAbierto);
         });
     }
@@ -1855,7 +1911,7 @@ arrancarConStock(() => {
         link.addEventListener('click', () => {
             if (menuToggle) { menuToggle.classList.remove('active'); menuToggle.setAttribute('aria-expanded', 'false'); }
             if (nav) nav.classList.remove('active');
-            document.body.classList.remove('no-scroll');
+            document.body.classList.remove('no-scroll'); acomodarTraba();
             mostrarWhatsappFlotante(true);
         });
     });
