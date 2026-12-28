@@ -215,14 +215,22 @@ Object.values(productos).forEach(p => { p.promoPar = p.precio * 2 - DESCUENTO_PO
    STOCK EN VIVO DESDE EL PANEL
    ---------------------------------------------------------------------
    Al abrir la página se pide al panel cuánto queda de cada sabor (ya
-   descontadas las reservas) y su precio. Si el panel tarda más de 1,5 s
-   o no responde, se usa lo último que se vio o, si no, los números de
-   arriba. Un sabor nuevo cargado en el panel aparece solo en la web.
+   descontadas las reservas) y su precio. El pedido sale apenas abre la
+   página (lo lanza un script cortito en el <head> de cada .html).
+   La página NUNCA muestra "sin stock" por un problema de conexión:
+   - Mientras el panel no responde se ve "cargando" y se reintenta solo.
+   - Si no hay caso y el cliente ya había entrado antes, se usa lo último
+     que vio y, apenas el panel responde, la página se pone al día.
+   - Si nunca entró y no hay conexión, se le ofrece reintentar.
+   Un sabor nuevo cargado en el panel aparece solo en la web.
    ===================================================================== */
 const PANEL_RPC = "https://bjoftyzgyrleaqmwabas.supabase.co/rest/v1/rpc/";
-const PANEL_STOCK_URL = PANEL_RPC + "stock_web";
 const PANEL_KEY = "sb_publishable_0T_u4xSdn5KzwahxFG2Lrg_FkdlJeUL";
+// GET con la clave pública en la dirección: es un solo viaje al servidor (sin "preflight")
+const PANEL_STOCK_URL = PANEL_RPC + "stock_web?apikey=" + PANEL_KEY;
 const PANEL_CACHE = "sv_stock_panel";
+const STOCK_FRESCO_MS = 60 * 1000;      // lo visto hace menos de 1 minuto se muestra al instante (pasar de una página a otra)
+const STOCK_ESPERA_CON_COPIA_MS = 10000; // si ya entró antes: se espera al panel hasta acá y recién después se usa lo último que vio
 function lineaDelPanel(modelo) {
     const m = String(modelo || "").toLowerCase();
     if (/v-?mix/.test(m)) return "vmix";
@@ -277,36 +285,122 @@ function aplicarPreventa(filas) {
         p.promoPar = p.precio * 2 - PREVENTA.descuentoPar;
     });
 }
-// 1) Lo último que se vio (al instante)
-try {
-    const c = JSON.parse(localStorage.getItem(MODO_PREVENTA ? PREVENTA_CACHE : PANEL_CACHE) || "null");
-    if (c && Date.now() - c.t < 7 * 864e5) { if (MODO_PREVENTA) filasPreventa = c.filas; else aplicarStockPanel(c.filas); }
-} catch (e) {}
-// 2) Lo actual del panel
-let paginaArrancada = false;
-const stockDelPanel = MODO_PREVENTA ? fetch(PANEL_RPC + "preventa_web", {
-    method: "POST",
-    headers: { apikey: PANEL_KEY, Authorization: "Bearer " + PANEL_KEY, "Content-Type": "application/json" },
-    body: JSON.stringify({ p_desde: PREVENTA.desde }), cache: "no-store"
-}).then(r => (r.ok ? r.json() : null)).then(filas => {
-    if (!Array.isArray(filas)) return;
-    try { localStorage.setItem(PREVENTA_CACHE, JSON.stringify({ t: Date.now(), filas })); } catch (e) {}
-    if (!paginaArrancada) filasPreventa = filas;
-}).catch(() => {}) : fetch(PANEL_STOCK_URL, {
-    method: "POST",
-    headers: { apikey: PANEL_KEY, Authorization: "Bearer " + PANEL_KEY, "Content-Type": "application/json" },
-    body: "{}", cache: "no-store"
-}).then(r => (r.ok ? r.json() : null)).then(filas => {
-    if (!Array.isArray(filas) || !filas.length) return;
-    try { localStorage.setItem(PANEL_CACHE, JSON.stringify({ t: Date.now(), filas })); } catch (e) {}
-    if (!paginaArrancada) aplicarStockPanel(filas);
-}).catch(() => {});
+// ---------- De dónde sale el dato (venta normal: stock · preventa: señas cargadas) ----------
+const FUENTE = MODO_PREVENTA ? {
+    copia: PREVENTA_CACHE,
+    vale: f => Array.isArray(f),
+    pedir: () => fetch(PANEL_RPC + "preventa_web", {
+        method: "POST",
+        headers: { apikey: PANEL_KEY, Authorization: "Bearer " + PANEL_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ p_desde: PREVENTA.desde }), cache: "no-store"
+    })
+} : {
+    copia: PANEL_CACHE,
+    vale: f => Array.isArray(f) && f.length > 0,
+    pedir: () => fetch(PANEL_STOCK_URL, { cache: "no-store" })
+};
+// Lo último que vio este cliente: respaldo por si el panel no responde. Solo si es de las últimas 24 h
+// y tenía algo para vender: una copia vieja o toda en cero no alcanza para decirle "sin stock" a nadie.
+function leerCopia() {
+    try {
+        const c = JSON.parse(localStorage.getItem(FUENTE.copia) || "null");
+        if (!c || !FUENTE.vale(c.filas)) return null;
+        const edad = Date.now() - c.t;
+        if (edad < STOCK_FRESCO_MS) return c;
+        if (edad < 864e5 && (MODO_PREVENTA || c.filas.some(x => x.disponibles > 0))) return c;
+    } catch (e) {}
+    return null;
+}
+function guardarCopia(filas) { try { localStorage.setItem(FUENTE.copia, JSON.stringify({ t: Date.now(), filas })); } catch (e) {} }
+const esperar = ms => new Promise(r => setTimeout(r, ms));
+// Un pedido al panel. Devuelve las filas o null (nunca rompe).
+function pedirPanel(yaLanzado) {
+    try {
+        return (yaLanzado || FUENTE.pedir().then(r => (r.ok ? r.json() : null))).then(f => (FUENTE.vale(f) ? f : null), () => null);
+    } catch (e) { return Promise.resolve(null); }
+}
+// Varios intentos (el primero aprovecha el pedido que ya salió desde el <head>). Si uno tarda más que su
+// tiempo, sale el siguiente SIN cortar el anterior: con señal muy lenta gana el primero que conteste.
+// Devuelve las filas, o null si ninguno contestó a tiempo; si después contesta alguno, avisa por "tardio".
+function conseguirStock(tiempos, tardio) {
+    return new Promise(resolve => {
+        let resuelto = false, avisado = false;
+        const exito = filas => {
+            guardarCopia(filas);
+            if (!resuelto) { resuelto = true; avisado = true; resolve(filas); }
+            else if (!avisado) { avisado = true; if (tardio) tardio(filas); }
+        };
+        const lanzar = i => {
+            let pasado = false;
+            const siguiente = () => {
+                if (pasado) return; pasado = true; clearTimeout(reloj);
+                if (resuelto) return;
+                if (i + 1 < tiempos.length) setTimeout(() => lanzar(i + 1), 700 * (i + 1));
+                else { resuelto = true; resolve(null); }
+            };
+            const reloj = setTimeout(siguiente, tiempos[i]);
+            const lanzado = i === 0 && !MODO_PREVENTA && window.__svStock ? window.__svStock : null;
+            window.__svStock = null;
+            pedirPanel(lanzado).then(filas => { if (filas) exito(filas); else siguiente(); });
+        };
+        lanzar(0);
+    });
+}
+// Sigue probando de fondo hasta que el panel responda (cada vez más espaciado, y solo con la página a la vista)
+async function insistir() {
+    for (let i = 0; ; i++) {
+        await esperar(Math.min(3000 + i * 2000, 15000));
+        if (document.hidden || navigator.onLine === false) continue;
+        const filas = await Promise.race([pedirPanel(), esperar(12000).then(() => null)]);
+        if (filas) { guardarCopia(filas); return filas; }
+    }
+}
+// El stock que se está mostrando ¿salió recién del panel? (si no, no se toca el carrito guardado)
+let stockConfirmado = false;
+// La página ya estaba dibujada con datos viejos y llegó el stock real: se recarga sola apenas el
+// cliente no esté en medio de algo. La copia nueva ya quedó guardada, así que arranca al instante.
+function ponerAlDia() {
+    let ultima = 0;
+    try { ultima = Number(sessionStorage.getItem("sv_recarga")) || 0; } catch (e) {}
+    if (Date.now() - ultima < 30000) return; // nunca dos veces seguidas
+    const ocupado = () => document.hidden
+        || /\b(no-scroll|cart-open|hoja-open|historia-open|datos-open)\b/.test(document.body.className);
+    let vueltas = 0;
+    const probar = () => {
+        if (ocupado()) { if (++vueltas < 80) setTimeout(probar, 1500); return; }
+        try { sessionStorage.setItem("sv_recarga", String(Date.now())); sessionStorage.setItem("sv_scroll", String(window.scrollY || 0)); } catch (e) {}
+        location.reload();
+    };
+    probar();
+}
+// Aviso cuando no hay forma de saber el stock (cliente nuevo y sin conexión): nunca "sin stock"
+function mostrarSinPanel(reintentar) {
+    const raiz = document.documentElement;
+    raiz.classList.remove("sv-cargando");
+    raiz.classList.add("sv-sin-panel");
+    const antesDe = document.querySelector("[data-vidriera], [data-catalogo-auto], .pdp .flavor-selector-wrapper");
+    if (!antesDe || document.querySelector(".sv-aviso-panel")) return;
+    const el = document.createElement("div");
+    el.className = "sv-aviso-panel";
+    el.setAttribute("role", "status");
+    el.innerHTML = `<p>No pudimos cargar los sabores. Revisá tu conexión.</p><button type="button">Reintentar</button>`;
+    const boton = el.querySelector("button");
+    boton.addEventListener("click", () => {
+        boton.disabled = true; boton.textContent = "Cargando…";
+        reintentar().then(ok => { if (!ok) { boton.disabled = false; boton.textContent = "Reintentar"; } });
+    });
+    antesDe.parentNode.insertBefore(el, antesDe);
+}
 function arrancarConStock(fn) {
     const dom = new Promise(r => (document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", r) : r()));
-    const espera = new Promise(r => setTimeout(r, 1500));
-    let listo = false;
+    const raiz = document.documentElement;
+    // ¿Esta página muestra productos? (privacidad y 404 no: ahí no hace falta esperar al panel)
+    const hayCatalogo = !!document.querySelector("[data-vidriera], [data-catalogo-auto], [data-cross-sell], [data-product]");
+    let listo = false, encaminado = false, mostradas = null;
     const go = () => {
-        if (listo) return; listo = true; paginaArrancada = true;
+        if (listo) return; listo = true;
+        raiz.classList.remove("sv-cargando", "sv-sin-panel");
+        document.querySelectorAll(".sv-aviso-panel").forEach(el => el.remove());
         if (MODO_PREVENTA) aplicarPreventa(filasPreventa);
         else {
             // Venta normal: los sabores viejos que ya no se traen y están en 0 no se muestran
@@ -330,8 +424,60 @@ function arrancarConStock(fn) {
             }
         });
         fn();
+        // Si la página se recargó sola para ponerse al día, vuelve a donde estaba el cliente
+        try {
+            const y = Number(sessionStorage.getItem("sv_scroll")), cuando = Number(sessionStorage.getItem("sv_recarga")) || 0;
+            sessionStorage.removeItem("sv_scroll");
+            if (y > 0 && Date.now() - cuando < 15000) requestAnimationFrame(() => window.scrollTo(0, y));
+        } catch (e) {}
     };
-    dom.then(() => Promise.race([stockDelPanel, espera])).then(go, go);
+    const aplicar = filas => { if (MODO_PREVENTA) filasPreventa = filas; else aplicarStockPanel(filas); };
+    // Dibuja la página con estas filas. Devuelve false si ya estaba dibujada.
+    const arrancar = (filas, confirmado) => {
+        if (listo) return false;
+        aplicar(filas); stockConfirmado = confirmado; mostradas = JSON.stringify(filas);
+        if (!encaminado) { encaminado = true; dom.then(go); }
+        return true;
+    };
+    // Llegó la respuesta real del panel
+    const llego = filas => {
+        if (arrancar(filas, true)) return true;
+        if (JSON.stringify(filas) === mostradas || MODO_PREVENTA) { stockConfirmado = true; return true; }
+        if (hayCatalogo) ponerAlDia(); else { aplicar(filas); stockConfirmado = true; }
+        return true;
+    };
+
+    const copia = leerCopia();
+    // 1) Lo vio hace menos de un minuto (viene de otra página del sitio): al instante
+    if (copia && Date.now() - copia.t < STOCK_FRESCO_MS) {
+        arrancar(copia.filas, true);
+        conseguirStock([8000]); // deja guardado lo último para la próxima página
+        return;
+    }
+    // 2) Se espera al panel mostrando "cargando"
+    if (!hayCatalogo) arrancar(copia ? copia.filas : null, false);
+    else {
+        raiz.classList.add("sv-cargando");
+        if (copia) setTimeout(() => arrancar(copia.filas, false), STOCK_ESPERA_CON_COPIA_MS);
+    }
+    conseguirStock([6000, 6000, 8000], f => llego(f)).then(filas => {
+        if (filas) return llego(filas);
+        // 3) El panel no respondió: lo último que vio, o el aviso con "Reintentar"
+        if (MODO_PREVENTA || copia) arrancar(copia ? copia.filas : null, false);
+        else if (!listo) dom.then(() => { if (!listo && !encaminado) mostrarSinPanel(() => pedirPanel().then(f => { if (f) { guardarCopia(f); llego(f); } return !!f; })); });
+        insistir().then(llego);
+    });
+}
+
+// Abre WhatsApp. En los navegadores internos (Instagram, Facebook, TikTok…) las pestañas nuevas
+// suelen no abrirse: ahí se va en la misma. Devuelve true si se abrió una pestaña aparte.
+const NAVEGADOR_INTERNO = /Instagram|FBAN|FBAV|FB_IAB|FB4A|Line\/|MicroMessenger|TikTok|musical_ly|Snapchat|Twitter|; wv\)/i.test(navigator.userAgent);
+function abrirWhatsApp(url) {
+    let ventana = null;
+    if (!NAVEGADOR_INTERNO) { try { ventana = window.open(url, '_blank'); } catch (e) {} }
+    if (ventana) { try { ventana.opener = null; } catch (e) {} return true; }
+    location.href = url;
+    return false;
 }
 
 const IMG_RESPALDO = "IMG/perfil3.webp";
@@ -824,7 +970,8 @@ arrancarConStock(() => {
         carrito = JSON.parse(localStorage.getItem('santaVapeCart')) || [];
         // Descarta carritos viejos o sabores que ya no existen
         carrito = carrito.filter(i => i.linea && productos[i.linea]?.sabores[i.sabor]);
-        carrito.forEach(i => { i.cantidad = Math.min(i.cantidad, stockDe(i.linea, i.sabor)); });
+        // Solo se recorta contra el stock si ese stock salió recién del panel (no contra una copia vieja)
+        if (stockConfirmado) carrito.forEach(i => { i.cantidad = Math.min(i.cantidad, stockDe(i.linea, i.sabor)); });
         carrito = carrito.filter(i => i.cantidad > 0);
     } catch (e) { carrito = []; }
 
@@ -1180,10 +1327,24 @@ arrancarConStock(() => {
         if (carrito.length === 0) return;
         medir("generate_lead", { currency: "ARS", value: calcularTotales().totalFinal, localidad: datosCliente.localidad, items: carrito.map(i => itemGA(i.linea, i.sabor, i.cantidad)) });
         const url = `https://api.whatsapp.com/send?phone=${WHATSAPP_NUMERO}&text=${encodeURIComponent(armarMensaje())}`;
-        carrito = [];
-        abrirCarrito(false);
-        renderizarCarrito();
-        window.open(url, '_blank');
+        // El carrito se vacía recién cuando WhatsApp se abrió de verdad (la página pasa a segundo plano).
+        // Si no se abre (pestaña bloqueada, navegador de Instagram), el pedido sigue ahí para reintentar.
+        let vaciado = false;
+        const vaciar = () => {
+            if (vaciado) return; vaciado = true;
+            soltar();
+            carrito = [];
+            abrirCarrito(false);
+            renderizarCarrito();
+        };
+        const alSalir = () => { if (document.hidden) vaciar(); };
+        const soltar = () => { document.removeEventListener('visibilitychange', alSalir); window.removeEventListener('pagehide', vaciar); window.removeEventListener('blur', vaciar); };
+        document.addEventListener('visibilitychange', alSalir);
+        window.addEventListener('pagehide', vaciar);
+        window.addEventListener('blur', vaciar);
+        setTimeout(soltar, 20000);
+        // Si la pestaña "se abrió" pero seguimos acá, se va en la misma
+        if (abrirWhatsApp(url)) setTimeout(() => { if (!vaciado && !document.hidden && document.hasFocus()) location.href = url; }, 3000);
     }
 
     if (whatsappCheckoutBtn) {
@@ -1636,7 +1797,7 @@ arrancarConStock(() => {
                 barra.querySelector('.pb-carrito').addEventListener('click', () => abrirCarrito(true));
                 barra.querySelector('.pb-btn').addEventListener('click', () => {
                     const stock = stockDe(linea, elegido);
-                    if (stock <= 0) { window.open(buyBtn.href, '_blank', 'noopener'); return; }
+                    if (stock <= 0) { abrirWhatsApp(buyBtn.href); return; }
                     if (enCarritoDe(linea, elegido) > 0) { abrirCarrito(true); return; }
                     if (sumar(linea, elegido, 1)) { barra.classList.remove('bump'); void barra.offsetWidth; barra.classList.add('bump'); }
                 });

@@ -1345,3 +1345,46 @@ body.no-scroll .pdp-barra, body.popup-active .pdp-barra, body.cart-open .pdp-bar
 @media (min-width: 600px) { .arriba-productos { min-height: 262px; } .arriba-productos.sin-preventa { min-height: 133px; } }
 
 .pdp-promo { background: var(--c-osc) !important; }
+
+/* =====================================================================
+   STOCK: mientras responde el panel (nunca "sin stock" por mala señal)
+   ===================================================================== */
+@keyframes sv-brillo { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+html.sv-cargando [data-vidriera] > *,
+html.sv-cargando [data-catalogo-auto] > *,
+html.sv-cargando .pdp .flavor-selector-wrapper,
+html.sv-cargando .pdp .product-buy-btn {
+    color: transparent !important; box-shadow: none !important; border-color: transparent !important; pointer-events: none;
+    background: linear-gradient(100deg, #ECECF0 30%, #F7F7FA 50%, #ECECF0 70%) 0 0 / 200% 100% !important;
+    animation: sv-brillo 1.4s linear infinite;
+}
+html.sv-cargando .pdp .flavor-selector-wrapper,
+html.sv-sin-panel .pdp .flavor-selector-wrapper { min-height: 196px; border-radius: 16px; }
+html.sv-cargando .pdp .flavor-selector-wrapper > *,
+html.sv-cargando .pdp .product-buy-btn > *,
+html.sv-sin-panel .pdp .flavor-selector-wrapper > * { visibility: hidden; }
+html.sv-cargando .pdp .pdp-precio-fila { visibility: hidden; }
+html.sv-cargando .pdp .stock-info, html.sv-cargando .pdp .pdp-description-box,
+html.sv-sin-panel .pdp .stock-info, html.sv-sin-panel .pdp .pdp-description-box,
+html.sv-sin-panel .pdp .flavor-selector-wrapper, html.sv-sin-panel .pdp .product-buy-btn,
+html.sv-sin-panel .pdp .pdp-precio-fila,
+html.sv-sin-panel [data-vidriera], html.sv-sin-panel [data-catalogo-auto] { display: none !important; }
+html.sv-cargando #hero-stock-status, html.sv-sin-panel #hero-stock-status { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { html.sv-cargando * { animation: none !important; } }
+.sv-aviso-panel { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin: 8px 0 20px; padding: 18px 20px; border-radius: 20px; background: #FFFFFF; border: 1px solid rgba(0, 0, 0, 0.08); }
+.sv-aviso-panel p { margin: 0; font-size: 1rem; line-height: 1.4; color: var(--text-dark); }
+.sv-aviso-panel button { min-height: 46px; padding: 0 22px; border: none; border-radius: 50px; background: var(--primary-blue); color: #FFFFFF; font-family: var(--font-body); font-size: 1rem; font-weight: 600; cursor: pointer; touch-action: manipulation; }
+.sv-aviso-panel button:disabled { opacity: 0.6; cursor: default; }
+
+/* =====================================================================
+   BOTONES DEL ENCABEZADO: misma cara, más lugar para el dedo (mín. 44 px)
+   ===================================================================== */
+.cart-toggle-btn, .menu-toggle, .cart-close-btn { position: relative; touch-action: manipulation; }
+.cart-toggle-btn::after, .menu-toggle::after, .cart-close-btn::after { content: ""; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
+.menu-toggle::after { width: 40px; }
+
+/* FICHA EN PC: los nombres de los sabores se leen enteros (antes se cortaban con "…") */
+@media (min-width: 992px) {
+    .sabor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sabor-chip-nombre, .sabor-chip-es { display: block !important; -webkit-line-clamp: unset !important; overflow: visible; white-space: normal; }
+}
