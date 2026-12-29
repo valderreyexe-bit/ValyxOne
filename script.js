@@ -525,6 +525,15 @@ let acomodarTraba = () => {};
     if (document.body) iniciar(); else document.addEventListener("DOMContentLoaded", iniciar);
 })();
 
+// Orden de los sabores: de más a menos stock, agotados al final. A igual stock, primero los más pedidos.
+// Los que tienen de sobra cuentan todos igual, así el orden no delata cuántas unidades hay.
+function ordenarSabores(linea) {
+    const sabores = productos[linea].sabores, tope = PREVENTA.mostrarQuedanHasta + 1;
+    const nivel = s => Math.min(Math.max(sabores[s].stock, 0), tope);
+    const top = s => (PREVENTA.masPedidos[linea] || []).includes(s);
+    return Object.keys(sabores).sort((a, b) => nivel(b) - nivel(a) || top(b) - top(a));
+}
+
 // Abre WhatsApp. En los navegadores internos (Instagram, Facebook, TikTok…) las pestañas nuevas
 // suelen no abrirse: ahí se va en la misma. Devuelve true si se abrió una pestaña aparte.
 const NAVEGADOR_INTERNO = /Instagram|FBAN|FBAV|FB_IAB|FB4A|Line\/|MicroMessenger|TikTok|musical_ly|Snapchat|Twitter|; wv\)/i.test(navigator.userAgent);
@@ -878,7 +887,7 @@ arrancarConStock(() => {
     function pintarHoja() {
         if (!hojaLinea || hoja.hidden) return;
         const p = productos[hojaLinea];
-        const nombres = Object.keys(p.sabores).sort((a, b) => (p.sabores[b].stock > 0) - (p.sabores[a].stock > 0));
+        const nombres = ordenarSabores(hojaLinea);
         hoja.querySelector(".hoja-lista").innerHTML = nombres.map(sabor => {
             const st = p.sabores[sabor].stock, q = enCarritoDe(hojaLinea, sabor);
             const etiqueta = etiquetaStock(st, hojaLinea, sabor).texto;
@@ -1575,9 +1584,7 @@ arrancarConStock(() => {
         const descEl = card.querySelector(".product-description");
         const descTitle = card.querySelector(".pdp-desc-title");
 
-        // Orden: primero los que tienen stock, agotados al final
-        const nombres = Object.keys(datos.sabores).sort((a, b) =>
-            (datos.sabores[b].stock > 0) - (datos.sabores[a].stock > 0));
+        const nombres = ordenarSabores(linea);
         const hayStock = nombres.some(s => datos.sabores[s].stock > 0);
         if (!hayStock) card.querySelectorAll(".reposicion-notice").forEach(el => { el.hidden = true; });
         let elegido = nombres[0];
